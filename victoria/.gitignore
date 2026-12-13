@@ -1,0 +1,13 @@
+.venv/
+.cache/
+__pycache__/
+*.pyc
+.env
+firmware/include/Local.h
+firmware/.pio/
+firmware/compile_commands.json
+overrides.json
+*.bin
+*.elf
+*.map
+tests/generated/

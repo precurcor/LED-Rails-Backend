@@ -1,0 +1,8 @@
+﻿Service,Pattern,From,To,Call,Station,Stop ID,Platform,Platform LED,Connected train LED,Reason
+City Loop,2,Flinders Street,Flinders Street,1,Flinders Street,11213,2,D1430,D1431,No continuous path matches every platform. Train follows connected track.
+City Loop,3,Flinders Street,Flinders Street,1,Flinders Street,11213,2,D1430,D1431,No continuous path matches every platform. Train follows connected track.
+Frankston,11,Frankston,Flinders Street,21,Caulfield,14252,2,D449,D448,No continuous path matches every platform. Train follows connected track.
+Frankston,18,Frankston,Flinders Street,21,Caulfield,14252,2,D449,D448,No continuous path matches every platform. Train follows connected track.
+Lilydale,15,Flinders Street,Mooroolbark,13,Mooroolbark,12166,1,D216,D217,No continuous path matches every platform. Train follows connected track.
+Lilydale,41,Flinders Street,Mooroolbark,18,Mooroolbark,12166,1,D216,D217,No continuous path matches every platform. Train follows connected track.
+Lilydale,132,Ringwood,Mooroolbark,4,Mooroolbark,12166,1,D216,D217,No continuous path matches every platform. Train follows connected track.

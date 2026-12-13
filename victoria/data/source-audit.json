@@ -1,0 +1,17 @@
+{
+  "dataset": "DTP Victoria GTFS Schedule",
+  "source": "https://opendata.transport.vic.gov.au/dataset/gtfs-schedule",
+  "sha256": "f6a6d8f6fd655019d663b8f4376f723d4bd8d984ecc63952ea78379ba4612328",
+  "stops_sha256": {
+    "1": "7ad426ec64e892f2c6d06146eaf5a01dd5d51a2601fb4d67ca2c1119dd86307a",
+    "2": "408fc7bd0fa35146b3cb90631335c8cc0fd28289e6a40164b8ef3f11a8dcef93"
+  },
+  "matching_parents": 319,
+  "published_numbers": 524,
+  "stations_with_numbers": 225,
+  "exceptions": [
+    "SGS",
+    "RCE",
+    "CARLSRUHE"
+  ]
+}

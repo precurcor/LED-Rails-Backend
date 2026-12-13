@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Victorian Train Tracker · Control room</title>
+    <style>
+      %%CSS%%
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg role="img" aria-label="Train" width="41" height="41" viewBox="0 0 44 44">
+          <rect width="44" height="44" rx="12" fill="#ffd164" />
+          <g fill="none" stroke="#101d2a" stroke-width="2.5">
+            <rect x="12" y="8" width="20" height="23" rx="5" />
+            <path d="M12 21H32 M22 12V21 M17 31L12 36M27 31L32 36M15 34H29" />
+          </g>
+          <g fill="#101d2a">
+            <circle cx="17" cy="26" r="1.7" />
+            <circle cx="27" cy="26" r="1.7" />
+          </g>
+        </svg>
+        <div>
+          <h1>Victorian Train Tracker</h1>
+          <span class="eyebrow"
+            >R9 · Studio 4 &nbsp; / &nbsp; 2,572 LEDs &nbsp; / &nbsp; 8 chains</span
+          >
+        </div>
+      </div>
+      <nav>
+        <button id="previewTab" aria-pressed="true">Simulator</button
+        ><button id="editTab" aria-pressed="false">Map editor</button>
+      </nav>
+      <span class="status" id="connection">Example data</span>
+    </header>
+    <main>
+      <section class="mapbox">
+        <div class="topmap">
+          <div>
+            <span class="eyebrow" id="mapLabel">Front view</span>
+            <h2 id="mapName">Network</h2>
+          </div>
+          <div class="tools">
+            <button id="zoomOut" aria-label="Zoom out">−</button><button id="fit">Fit</button
+            ><button id="zoomIn" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+        <div id="glass">
+          <canvas id="map" aria-label="Zoomable R9 circuit board and LED positions"></canvas>
+        </div>
+        <div class="mapfoot">
+          <span id="mapStatus"></span
+          ><button id="inspect" aria-pressed="false">Show all LEDs</button>
+        </div>
+      </section>
+      <aside>
+        <div id="sim">
+          <div id="sourcePanel">
+            <div class="bar">
+              <span class="eyebrow">Train data</span>
+              <div class="tabs">
+                <button aria-pressed="true" id="timetable">Timetable</button
+                ><button id="live" aria-pressed="false">Live API</button>
+              </div>
+            </div>
+            <div id="sourceNote" role="status"></div>
+            <details id="feedDetails" hidden>
+              <summary id="healthTitle">Feed status</summary>
+              <div id="feedRows"></div>
+            </details>
+            <div id="alerts" hidden></div>
+          </div>
+          <div id="dayPanel" hidden>
+            <div class="bar">
+              <span class="eyebrow">Timetable · 15 min steps</span
+              ><output for="dayRange" id="slotLabel"></output>
+            </div>
+            <input
+              type="range"
+              id="dayRange"
+              min="0"
+              max="95"
+              step="1"
+              value="34"
+              aria-label="Time of day"
+            />
+            <div class="bar">
+              <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span
+              ><span>23:45</span>
+            </div>
+          </div>
+          <div id="oledPanel">
+            <div class="bar">
+              <span class="eyebrow">Passenger information</span><span class="mono">256 × 64</span>
+            </div>
+            <canvas
+              id="oled"
+              width="256"
+              height="64"
+              aria-label="Platform display preview"
+            ></canvas>
+            <div id="pidAlt" class="sr" aria-live="polite"></div>
+            <div id="pidNote"></div>
+          </div>
+          <div class="steps">
+            <span>Network</span><span>Line</span><span>Station</span><span>Platform</span>
+          </div>
+          <div class="selection">
+            <h2 id="chosen"></h2>
+            <div id="sub" aria-live="polite"></div>
+          </div>
+          <div class="wheel">
+            <button class="turn" id="left" aria-label="Anticlockwise">↶</button
+            ><button
+              id="knob"
+              title="Press to select · hold 0.9 s for day view"
+              aria-label="Press encoder"
+            >
+              <span id="marker"></span><b>Press</b></button
+            ><button class="turn" id="right" aria-label="Clockwise">↷</button>
+          </div>
+          <p id="hint"></p>
+          <div class="buttons">
+            <button id="dayButton" title="Hold the dial or press T">Day view</button
+            ><button id="cancel">Cancel</button
+            ><button id="action" class="primary">Select a line</button>
+          </div>
+          <div class="tip">
+            Use <kbd>←</kbd> <kbd>→</kbd> to turn, <kbd>Enter</kbd> to press and <kbd>Esc</kbd> to
+            cancel. Hold the dial or press <kbd>T</kbd> to browse the day.
+          </div>
+        </div>
+        <div id="editor" hidden>
+          <div class="bar">
+            <h2>Map editor</h2>
+            <span id="edits" class="status"></span>
+          </div>
+          <div class="tabs">
+            <button id="legTab" aria-pressed="true">Between stations</button
+            ><button id="stopTab">At station</button><button id="chainTab">LED test</button>
+          </div>
+          <div id="modeBar" class="bar">
+            <span class="eyebrow" id="journeyMode">Platform to platform</span>
+            <button id="toggleSection">Edit one section</button>
+          </div>
+          <div id="journey">
+            <div class="pairFields">
+              <label>From station<select id="origin"></select></label>
+              <label
+                >Platform<select aria-label="Departure platform" id="originPort"></select
+              ></label>
+              <label>To station<select id="destination"></select></label>
+              <label
+                >Platform<select aria-label="Arrival platform" id="destinationPort"></select
+              ></label>
+            </div>
+            <div class="bar">
+              <span id="exactEndpoints"></span
+              ><button id="swapEnds" title="Reverse this exact path">⇄ Reverse</button>
+            </div>
+            <div id="noRoute" role="status" hidden></div>
+            <div id="journeyOptions">
+              <div class="overview" id="routeTotals" aria-live="polite"></div>
+              <label>Station route<select id="corridor"></select></label>
+              <div id="trackFinder">
+                <div class="bar">
+                  <label for="variant">Track option</label><span id="variantCount"></span>
+                </div>
+                <div class="stepRank">
+                  <button id="priorTrack" aria-label="Previous track option">←</button
+                  ><input
+                    type="text"
+                    id="variant"
+                    inputmode="numeric"
+                    value="1"
+                    spellcheck="false"
+                  /><button id="nextTrack" aria-label="Next track option">→</button>
+                </div>
+              </div>
+              <div id="pathWarnings" hidden></div>
+              <div id="motion">
+                <div class="bar">
+                  <label for="pointer">Train position</label><output id="progress"></output>
+                </div>
+                <input id="pointer" type="range" min="0" step="1" max="1" value="0" />
+                <div class="bar"><span id="progressFrom"></span><span id="progressTo"></span></div>
+                <div class="buttons">
+                  <button id="prevLight">Previous</button
+                  ><button class="primary" id="animate">Play</button
+                  ><button id="nextLight">Next</button>
+                </div>
+                <div id="currently" aria-live="polite"></div>
+                <div class="bar">
+                  <label class="checkLine"
+                    ><input type="checkbox" id="followLight" />Follow LED</label
+                  >
+                  <label class="checkLine"><input type="checkbox" id="soloLight" />Solo LED</label>
+                  <button id="fitJourney">Fit path</button>
+                </div>
+              </div>
+              <details id="branchList">
+                <summary id="choiceCount">Switch choices</summary>
+                <div id="switchFields"></div>
+              </details>
+              <details id="calling">
+                <summary id="callCount">Stations</summary>
+                <div id="journeyStops"></div>
+              </details>
+              <p class="tip">
+                This tests printed tracks. A route can require a reversal or a change of platform.
+                Scheduled services are under LED test.
+              </p>
+            </div>
+          </div>
+          <label id="lineField">Line<select id="route"></select></label>
+          <div id="section">
+            <label>Section<select id="leg"></select></label>
+            <div id="geobar" class="bar"><span id="source"></span><span id="length"></span></div>
+            <svg id="geo" viewBox="0 0 360 85" aria-label="Track geometry, north up"></svg>
+            <div class="bar"><label for="travel">Test a train</label><output id="at"></output></div>
+            <input type="range" id="travel" min="0" max="1000" value="0" />
+            <div class="bar"><span id="from"></span><span id="to"></span></div>
+            <label
+              >Test direction<select id="direction">
+                <option value="f">Forward · A to B</option>
+                <option value="r">Reverse · B to A</option>
+              </select></label
+            >
+            <label>Connected track<select id="path"></select></label>
+            <div class="buttons">
+              <button id="prevPoint">Previous LED</button><button id="play">Play</button
+              ><button id="nextPoint">Next LED</button>
+            </div>
+            <details id="distances">
+              <summary>Adjust spacing on this track</summary>
+              <div class="row">
+                <label>Interior LED<select id="slot"></select></label
+                ><label
+                  >Distance from A (%)<input
+                    id="frac"
+                    type="number"
+                    min=".00001"
+                    max="99.99999"
+                    step="any"
+                /></label>
+              </div>
+            </details>
+          </div>
+          <div id="chainPanel" hidden>
+            <label
+              >Numbering<select id="walkMode">
+                <option value="line">Along the tracks</option>
+                <option value="runs">All 2,572 LEDs · track index</option>
+                <option value="ride">Timetabled trip · both directions</option>
+                <option value="wire">Physical wiring · DIN order</option>
+              </select></label
+            ><label
+              ><span id="probeLabel">Destination</span
+              ><select id="chain"></select
+            ></label>
+            <label id="tripField" hidden>Trip pattern<select id="trip"></select></label
+            ><label
+              ><span id="numbering">Position on this line</span
+              ><input type="range" id="probe" min="0" value="0"
+            /></label>
+            <div class="bar"><output id="idx"></output><span class="mono" id="bank"></span></div>
+            <div class="buttons">
+              <button id="back">Previous</button><button id="probePlay">Play</button
+              ><button id="next">Next</button>
+            </div>
+            <label
+              >Find test number or reference<input
+                id="reference"
+                type="search"
+                placeholder="#120 or D100"
+            /></label>
+            <button id="find">Find LED</button>
+            <p class="tip" id="probeInfo"></p>
+            <button id="locate">Zoom to LED</button>
+          </div>
+          <div id="station" hidden>
+            <label>Station<select id="st"></select></label
+            ><label>Feed stop<select id="stop"></select></label
+            ><label>Physical LED<select id="stationLed"></select></label>
+            <p id="where"></p>
+          </div>
+          <div id="applyGroup" class="buttons">
+            <button id="reset">Reset section</button
+            ><button id="apply" class="primary">Apply edit</button>
+          </div>
+          <div id="advice" role="status"></div>
+          <div id="files" class="buttons">
+            <button id="import">Import JSON</button><button id="export">Export JSON ↓</button
+            ><input type="file" id="file" accept=".json" hidden />
+          </div>
+          <p id="help" class="tip">
+            Edits stay in this tab. Export <b>overrides.json</b> into the software folder and run
+            prepare.py before restarting the server. Zoom with the wheel and drag to pan.
+          </p>
+        </div>
+      </aside>
+    </main>
+    <dialog id="connect" aria-labelledby="connectTitle">
+      <h2 id="connectTitle">Connect to Transport Victoria</h2>
+      <p id="fileHelp" hidden>
+        For live data, extract the software ZIP and double-click <b>Start-Tracker.cmd</b>. Choose
+        <b>1</b>, then select <b>Live API</b> in the Studio window it opens. The standalone preview
+        works offline.
+      </p>
+      <div id="keyEntry">
+        <p>
+          Use one Transport Victoria subscription key for both networks. This computer keeps it in
+          memory until you choose Timetable or stop the server.
+        </p>
+        <label
+          >Subscription key<input
+            id="apiKey"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="256"
+        /></label>
+        <p class="tip">
+          Requests go from this computer to Transport Victoria. No key is saved with your map or
+          sent to the board.
+        </p>
+      </div>
+      <p id="connectError" role="alert"></p>
+      <div class="buttons">
+        <button id="dismiss">Cancel</button
+        ><button class="primary" id="connectNow">Test five feeds</button>
+      </div>
+    </dialog>
+    <footer>
+      <span id="readout">Move over a light to inspect its circuit address.</span
+      ><span
+        >Rail data © State of Victoria, DTP ·
+        <a href="https://opendata.transport.vic.gov.au/dataset/gtfs-schedule">GTFS Schedule</a> ·
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · adapted for R9</span
+      >
+    </footer>
+    <script>
+      const net=%%NETWORK%%;const demo=%%DEMO%%;const font=%%FONT%%;const artwork='data:image/svg+xml;base64,%%ART%%';
+    </script>
+    <script>
+      %%JS%%
+    </script>
+  </body>
+</html>

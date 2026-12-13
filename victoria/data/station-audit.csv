@@ -1,0 +1,323 @@
+﻿Station,Code,DTP station ID,Source,Numbered platforms,Numbered with calls,Unnumbered calls,R9 station LEDs,Shared,Display only,Board notes
+Aircraft,ACF,vic:rail:ACF,GTFS stops,P1 P2,P1 P2,0,2,,,
+Alamein,ALM,vic:rail:ALM,GTFS stops,P1,P1,0,1,,,
+Albion,ALB,vic:rail:ALB,GTFS stops,P1 P2,P1 P2,0,2,,,
+Albury,ABY,nsw:rail:ABY,Station only,,,196,2,,,V/Line stop has no numbered assignment. All platforms only.
+Alphington,ALP,vic:rail:ALP,GTFS stops,P1 P2,P1 P2,0,2,,,
+Altona,ALT,vic:rail:ALT,GTFS stops,P1,P1,0,1,,,
+Anstey,ASY,vic:rail:ASY,GTFS stops,P1 P2,P1 P2,0,2,,,
+Anzac,AZC,vic:rail:AZC,GTFS stops,P1 P2,P1 P2,0,2,,,
+Ararat,ART,vic:rail:ART,Station only,,,263,2,,,V/Line stop has no numbered assignment. All platforms only.
+Ardeer,ARR,vic:rail:ARR,Station only,,,2073,2,,,V/Line stop has no numbered assignment. All platforms only.
+Arden,ARN,vic:rail:ARN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Armadale,ARM,vic:rail:ARM,GTFS stops,P1 P2 P3 P4,P1 P2,0,4,,,Inferred from continuous tracks to Malvern
+Ascot Vale,ASV,vic:rail:ASV,GTFS stops,P1 P2,P1 P2,0,2,,,
+Ashburton,ASH,vic:rail:ASH,GTFS stops,P1,P1,0,1,,,
+Aspendale,ASP,vic:rail:ASP,GTFS stops,P1 P2,P1 P2,0,2,,,
+Auburn,AUB,vic:rail:AUB,GTFS stops,P1 P2 P3,P1 P2 P3,0,3,,,
+Avenel,AVL,vic:rail:AVL,Station only,,,196,2,,,V/Line stop has no numbered assignment. All platforms only.
+Bacchus Marsh,BAH,vic:rail:BAH,Station only,,,1827,2,,,V/Line stop has no numbered assignment. All platforms only.
+Bairnsdale,BDE,vic:rail:BDE,Station only,,,180,1,,,V/Line stop has no numbered assignment. All platforms only.
+Balaclava,BCV,vic:rail:BCV,GTFS stops,P1 P2,P1 P2,0,2,,,
+Ballan,BLN,vic:rail:BLN,Station only,,,1485,2,,,V/Line stop has no numbered assignment. All platforms only.
+Ballarat,BAT-V,vic:rail:BAT-V,Station only,,,1595,3,,,V/Line stop has no numbered assignment. All platforms only.
+Batman,BAT,vic:rail:BAT,GTFS stops,P1 P2,P1 P2,0,2,,,
+Baxter,BXR,vic:rail:BXR,GTFS stops,P1,P1,0,1,,,
+Bayswater,BAY,vic:rail:BAY,GTFS stops,P1 P2,P1 P2,0,2,,,
+Beaconsfield,BFD,vic:rail:BFD,GTFS stops,P1 P2,P1 P2,0,2,,,
+Beaufort,BET,vic:rail:BET,Station only,,,260,1,,,V/Line stop has no numbered assignment. All platforms only.
+Belgrave,BEG,vic:rail:BEG,GTFS stops,P1 P2,P1 P2,0,2,,,
+Bell,BEL,vic:rail:BEL,GTFS stops,P1 P2,P1 P2,0,2,,,
+Benalla,BXA,vic:rail:BXA,Station only,,,196,2,,,V/Line stop has no numbered assignment. All platforms only.
+Bendigo,BGO,vic:rail:BGO,Station only,,,1243,2,,,V/Line stop has no numbered assignment. All platforms only.
+Bentleigh,BEN,vic:rail:BEN,GTFS stops,P1 P2 P3,P1 P3,0,3,,,
+Berwick,BEW,vic:rail:BEW,GTFS stops,P1 P2,P1 P2,30,2,,,
+Birregurra,BGE,vic:rail:BGE,Station only,,,300,1,,,V/Line stop has no numbered assignment. All platforms only.
+Bittern,BIT,vic:rail:BIT,GTFS stops,P1,P1,0,1,,,
+Blackburn,BBN,vic:rail:BBN,GTFS stops,P1 P2 P3,P1 P2 P3,0,3,,,
+Bonbeach,BON,vic:rail:BON,GTFS stops,P1 P2,P1 P2,0,2,,,
+Boronia,BOR,vic:rail:BOR,GTFS stops,P1 P2,P1 P2,0,2,,,
+Box Hill,BOX,vic:rail:BOX,GTFS stops,P2 P3 P4,P2 P3 P4,0,3,,,
+Brighton Beach,BBH,vic:rail:BBH,GTFS stops,P1 P2 P3,P2 P3,0,2,,P1,No separate R9 lamp
+Broadford,BRF,vic:rail:BRF,Station only,,,1020,2,,,V/Line stop has no numbered assignment. All platforms only.
+Broadmeadows,BMS,vic:rail:BMS,GTFS stops,P1 P2 P3,P1 P2,1215,3,,,Inferred from additional R9 regional track
+Brunswick,BWK,vic:rail:BWK,GTFS stops,P1 P2,P1 P2,0,2,,,
+Bunyip,BYP,vic:rail:BYP,Station only,,,1480,2,,,V/Line stop has no numbered assignment. All platforms only.
+Burnley,BLY,vic:rail:BLY,GTFS stops,P1 P2 P3 P4,P1 P2 P3 P4,0,4,,,
+Burwood,BWD,vic:rail:BWD,GTFS stops,P1 P2,P1 P2,0,2,,,
+Camberwell,CAM,vic:rail:CAM,GTFS stops,P1 P2 P3,P1 P2 P3,0,3,,,
+Camperdown,CPD,vic:rail:CPD,Station only,,,300,2,,,V/Line stop has no numbered assignment. All platforms only.
+Canterbury,CBY,vic:rail:CBY,GTFS stops,P1 P2 P3,P1 P2 P3,0,3,,,
+Cardinia Road,CDA,vic:rail:CDA,GTFS stops,P1 P2,P1 P2,0,2,,,
+Carlsruhe,CARLSRUHE,,Through only,,,0,2,,,
+Carnegie,CNE,vic:rail:CNE,GTFS stops,P1 P2,P1 P2,0,2,,,
+Caroline Springs,RVH,vic:rail:RVH,Station only,,,2073,2,,,V/Line stop has no numbered assignment. All platforms only.
+Carrum,CAR,vic:rail:CAR,GTFS stops,P1 P2,P1 P2,0,2,,,
+Castlemaine,CME,vic:rail:CME,Station only,,,1204,3,,,V/Line stop has no numbered assignment. All platforms only.
+Caulfield,CFD,vic:rail:CFD,GTFS stops,P1 P2 P3 P4,P1 P2 P3 P4,1509,4,,,
+Chatham,CHM,vic:rail:CHM,GTFS stops,P1 P2 P3,P1 P2 P3,0,3,,,
+Chelsea,CSA,vic:rail:CSA,GTFS stops,P1 P2,P1 P2,0,2,,,
+Cheltenham,CTM,vic:rail:CTM,GTFS stops,P1 P2 P3,P1 P2 P3,0,3,,,
+Chiltern,CHI,vic:rail:CHI,Station only,,,196,2,,,V/Line stop has no numbered assignment. All platforms only.
+Clarkefield,CKF,vic:rail:CKF,Station only,,,1089,2,,,V/Line stop has no numbered assignment. All platforms only.
+Clayton,CLA,vic:rail:CLA,GTFS stops,P1 P2,P1 P2,1509,2,,,
+Clifton Hill,CHL,vic:rail:CHL,GTFS stops,P1 P2,P1 P2,0,2,,,
+Clunes,CLU,vic:rail:CLU,Station only,,,108,1,,,V/Line stop has no numbered assignment. All platforms only.
+Cobblebank,TLN,vic:rail:TLN,Station only,,,2073,2,,,V/Line stop has no numbered assignment. All platforms only.
+Coburg,COB,vic:rail:COB,GTFS stops,P1 P2,P1 P2,0,2,,,
+Colac,COL,vic:rail:COL,Station only,,,300,2,,,V/Line stop has no numbered assignment. All platforms only.
+Collingwood,CWD,vic:rail:CWD,GTFS stops,P1 P2,P1 P2,0,2,,,
+Coolaroo,CLO,vic:rail:CLO,GTFS stops,P1 P2,P1 P2,0,3,,,Only R9 path from Broadmeadows P2 to Roxburgh Park P2
+Corio,COR,vic:rail:COR,Station only,,,2042,3,,,V/Line stop has no numbered assignment. All platforms only.
+Craigieburn,CGB,vic:rail:CGB,GTFS stops,P1 P2,P1 P2,765,2,,,
+Cranbourne,CBE,vic:rail:CBE,GTFS stops,P1 P2,P1 P2,0,2,,,
+Creswick,CWK,vic:rail:CWK,Station only,,,108,1,,,V/Line stop has no numbered assignment. All platforms only.
+Crib Point,CPT,vic:rail:CPT,GTFS stops,P1,P1,0,1,,,
+Croxton,CXT,vic:rail:CXT,GTFS stops,P1 P2,P1 P2,0,2,,,
+Croydon,CDN,vic:rail:CDN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Dandenong,DNG,vic:rail:DNG,GTFS stops,P1 P2 P3,P1 P2 P3,1509,3,,,
+Darebin,DBN,vic:rail:DBN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Darling,DLG,vic:rail:DLG,GTFS stops,P1 P2,P1 P2,0,2,,,
+Deer Park,DEK,vic:rail:DEK,Station only,,,4490,2,,,V/Line stop has no numbered assignment. All platforms only.
+Dennis,DEN,vic:rail:DEN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Diamond Creek,DCK,vic:rail:DCK,GTFS stops,P1 P2,P1 P2,0,2,,,
+Diggers Rest,DRT,vic:rail:DRT,GTFS stops,P1 P2,P1 P2,0,2,,,
+Dingee,DGE,vic:rail:DGE,Station only,,,120,1,,,V/Line stop has no numbered assignment. All platforms only.
+Donnybrook,DBK,vic:rail:DBK,Station only,,,1020,2,,,V/Line stop has no numbered assignment. All platforms only.
+Drouin,DRN,vic:rail:DRN,Station only,,,1510,2,,,V/Line stop has no numbered assignment. All platforms only.
+Eaglehawk,EHK,vic:rail:EHK,Station only,,,210,1,,,V/Line stop has no numbered assignment. All platforms only.
+Eaglemont,EAG,vic:rail:EAG,GTFS stops,P1 P2,P1 P2,0,2,,,
+East Camberwell,ECM,vic:rail:ECM,GTFS stops,P1 P2 P3,P1 P2 P3,0,3,,,
+East Malvern,EMV,vic:rail:EMV,GTFS stops,P1 P2,P1 P2,0,2,,,
+East Pakenham,EPH,vic:rail:EPH,GTFS stops,P1 P2,P1 P2,0,4,,,
+East Richmond,ERM,vic:rail:ERM,GTFS stops,P1 P2,P1 P2,0,4,,,
+Echuca,ECH,vic:rail:ECH,Station only,,,180,1,,,V/Line stop has no numbered assignment. All platforms only.
+Edithvale,EDI,vic:rail:EDI,GTFS stops,P1 P2,P1 P2,0,2,,,
+Elmore,EME,vic:rail:EME,Station only,,,180,1,,,V/Line stop has no numbered assignment. All platforms only.
+Elsternwick,ELS,vic:rail:ELS,GTFS stops,P1 P2,P1 P2,0,2,,,
+Eltham,ELT,vic:rail:ELT,GTFS stops,P1 P2,P1 P2,0,2,,,
+Epping,EPP,vic:rail:EPP,GTFS stops,P1 P2,P1 P2,0,2,,,
+Epsom,EPM,vic:rail:EPM,Station only,,,300,1,,,V/Line stop has no numbered assignment. All platforms only.
+Essendon,ESD,vic:rail:ESD,GTFS stops,P1 P2 P3,P2 P3,165,3,,,
+Euroa,EOA,vic:rail:EOA,Station only,,,196,2,,,V/Line stop has no numbered assignment. All platforms only.
+Fairfield,FFD,vic:rail:FFD,GTFS stops,P1 P2,P1 P2,0,2,,,
+Fawkner,FAK,vic:rail:FAK,GTFS stops,P1 P2,P1 P2,0,2,,,
+Ferntree Gully,FTG,vic:rail:FTG,GTFS stops,P1 P2,P1 P2,0,2,,,
+Flagstaff,FGS,vic:rail:FGS,GTFS stops,P1 P2 P3 P4,P1 P2 P3 P4,0,4,,,
+Flemington Bridge,FBD,vic:rail:FBD,GTFS stops,P1 P2,P1 P2,0,2,,,
+Flemington Racecourse,RCE,vic:rail:RCE,Event service,P1 P2,,0,2,,,Event stop and Kea match
+Flinders Street,FSS,vic:rail:FSS,GTFS stops,P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 P12 P13,P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 P12 P13,1524,10,P10 P12 P13,,Shared with the P10 corridor
+Footscray,FSY,vic:rail:FSY,GTFS stops,P1 P2 P3 P4 P5 P6,P1 P2 P5 P6,6540,6,,,
+Frankston,FKN,vic:rail:FKN,GTFS stops,P1 P2 P3,P1 P2 P3,0,2,P2 P3,,
+Gardenvale,GVE,vic:rail:GVE,GTFS stops,P1 P2,P1 P2,0,2,,,
+Gardiner,GAR,vic:rail:GAR,GTFS stops,P1 P2,P1 P2,0,2,,,
+Garfield,GFD,vic:rail:GFD,Station only,,,1510,2,,,V/Line stop has no numbered assignment. All platforms only.
+Geelong,GEL,vic:rail:GEL,Station only,,,3241,3,,,V/Line stop has no numbered assignment. All platforms only.
+Ginifer,GIN,vic:rail:GIN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Gisborne,GIS,vic:rail:GIS,Station only,,,1253,2,,,V/Line stop has no numbered assignment. All platforms only.
+Glen Huntly,GHY,vic:rail:GHY,GTFS stops,P1 P2 P3,P1 P3,0,3,,,
+Glen Iris,GIR,vic:rail:GIR,GTFS stops,P1 P2,P1 P2,0,2,,,
+Glen Waverley,GWY,vic:rail:GWY,GTFS stops,P1 P2,P1 P2,0,2,,,
+Glenbervie,GBV,vic:rail:GBV,GTFS stops,P1 P2,P1 P2,0,2,,,
+Glenferrie,GFE,vic:rail:GFE,GTFS stops,P1 P2 P3,P1 P2 P3,0,3,,,
+Glenroy,GRY,vic:rail:GRY,GTFS stops,P1 P2,P1 P2,0,2,,,
+Goornong,GRG,vic:rail:GRG,Station only,,,180,1,,,V/Line stop has no numbered assignment. All platforms only.
+Gowrie,GOW,vic:rail:GOW,GTFS stops,P1 P2,P1 P2,0,2,,,
+Greensborough,GRN,vic:rail:GRN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Hallam,HLM,vic:rail:HLM,GTFS stops,P1 P2,P1 P2,0,2,,,
+Hampton,HAM,vic:rail:HAM,GTFS stops,P1 P2,P1 P2,0,2,,,
+Hartwell,HWL,vic:rail:HWL,GTFS stops,P1 P2,P1 P2,0,2,,,
+Hastings,HST,vic:rail:HST,GTFS stops,P1,P1,0,1,,,
+Hawksburn,HKN,vic:rail:HKN,GTFS stops,P1 P2 P3 P4,P1 P2,0,4,,,Inferred from continuous tracks to Malvern
+Hawkstowe,HWS,vic:rail:HWS,GTFS stops,P1 P2,P1 P2,0,2,,,
+Hawthorn,HAW,vic:rail:HAW,GTFS stops,P1 P2 P3,P1 P2 P3,0,3,,,
+Heathcote Junction,HCJ,vic:rail:HCJ,Station only,,,907,2,,,V/Line stop has no numbered assignment. All platforms only.
+Heatherdale,HTD,vic:rail:HTD,GTFS stops,P1 P2,P1 P2,0,2,,,
+Heathmont,HMT,vic:rail:HMT,GTFS stops,P1 P2,P1 P2,0,2,,,
+Heidelberg,HDB,vic:rail:HDB,GTFS stops,P1 P2,P1 P2,0,2,,,
+Heyington,HEY,vic:rail:HEY,GTFS stops,P1 P2,P1 P2,0,2,,,
+Highett,HIG,vic:rail:HIG,GTFS stops,P1 P2,P1 P2,0,2,,,
+Holmesglen,HOL,vic:rail:HOL,GTFS stops,P1 P2,P1 P2,0,2,,,
+Hoppers Crossing,HCG,vic:rail:HCG,GTFS stops,P1 P2,P1 P2,0,2,,,
+Hughesdale,HUG,vic:rail:HUG,GTFS stops,P1 P2,P1 P2,0,2,,,
+Huntingdale,HUN,vic:rail:HUN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Huntly,HUY,vic:rail:HUY,Station only,,,180,1,,,V/Line stop has no numbered assignment. All platforms only.
+Hurstbridge,HBE,vic:rail:HBE,GTFS stops,P1,P1,0,1,,,
+Ivanhoe,IVA,vic:rail:IVA,GTFS stops,P1 P2,P1 P2,0,2,,,
+Jacana,JAC,vic:rail:JAC,GTFS stops,P1 P2,P1 P2,0,2,,,
+Jewell,JWL,vic:rail:JWL,GTFS stops,P1 P2,P1 P2,0,2,,,
+Jolimont,JLI,vic:rail:JLI,GTFS stops,P1 P2,P1 P2,0,2,,,
+Jordanville,JOR,vic:rail:JOR,GTFS stops,P1 P2,P1 P2,0,2,,,
+Kananook,KAN,vic:rail:KAN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Kangaroo Flat,KFT,vic:rail:KFT,Station only,,,1204,2,,,V/Line stop has no numbered assignment. All platforms only.
+Keilor Plains,KPL,vic:rail:KPL,GTFS stops,P1 P2,P1 P2,0,2,,,
+Kensington,KEN,vic:rail:KEN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Keon Park,KPK,vic:rail:KPK,GTFS stops,P1 P2,P1 P2,0,2,,,
+Kerang,KER,vic:rail:KER,Station only,,,120,2,,,V/Line stop has no numbered assignment. All platforms only.
+Kilmore East,KET,vic:rail:KET,Station only,,,1020,2,,,V/Line stop has no numbered assignment. All platforms only.
+Kooyong,KYG,vic:rail:KYG,GTFS stops,P1 P2,P1 P2,0,2,,,
+Kyneton,KYN,vic:rail:KYN,Station only,,,1223,2,,,V/Line stop has no numbered assignment. All platforms only.
+Laburnum,LAB,vic:rail:LAB,GTFS stops,P1 P2,P1 P2,0,2,,,
+Lalor,LAL,vic:rail:LAL,GTFS stops,P1 P2,P1 P2,0,2,,,
+Lara,LRA,vic:rail:LRA,Station only,,,2994,2,,,V/Line stop has no numbered assignment. All platforms only.
+Laverton,LAV,vic:rail:LAV,GTFS stops,P1 P2 P3,P1 P2 P3,0,3,,,
+Leawarra,LWA,vic:rail:LWA,GTFS stops,P1,P1,0,1,,,
+Lilydale,LIL,vic:rail:LIL,GTFS stops,P1 P2,P1 P2,0,2,,,
+Little River,LRR,vic:rail:LRR,Station only,,,1978,2,,,V/Line stop has no numbered assignment. All platforms only.
+Longwarry,LWY,vic:rail:LWY,Station only,,,1480,2,,,V/Line stop has no numbered assignment. All platforms only.
+Lynbrook,LBK,vic:rail:LBK,GTFS stops,P1 P2,P1 P2,0,2,,,
+Macaulay,MAC,vic:rail:MAC,GTFS stops,P1 P2,P1 P2,0,2,,,
+Macedon,MDN,vic:rail:MDN,Station only,,,1089,2,,,V/Line stop has no numbered assignment. All platforms only.
+Macleod,MCD,vic:rail:MCD,GTFS stops,P1 P2 P3,P1 P2 P3,0,3,,,
+Malmsbury,MBY,vic:rail:MBY,Station only,,,1010,1,,,V/Line stop has no numbered assignment. All platforms only.
+Malvern,MAL,vic:rail:MAL,GTFS stops,P1 P2 P3 P4,P1 P2 P3 P4,0,4,,,
+Marshall,MAS,vic:rail:MAS,Station only,,,2730,2,,,V/Line stop has no numbered assignment. All platforms only.
+Maryborough,MYB,vic:rail:MYB,Station only,,,108,1,,,V/Line stop has no numbered assignment. All platforms only.
+McKinnon,MCK,vic:rail:MCK,GTFS stops,P1 P2 P3,P1 P3,0,3,,,
+Melbourne Central,MCE,vic:rail:MCE,GTFS stops,P1 P2 P3 P4,P1 P2 P3 P4,0,4,,,
+Melton,MEL,vic:rail:MEL,Station only,,,2133,2,,,V/Line stop has no numbered assignment. All platforms only.
+Mentone,MEN,vic:rail:MEN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Merinda Park,MPK,vic:rail:MPK,GTFS stops,P1 P2,P1 P2,0,2,,,
+Merlynston,MYN,vic:rail:MYN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Mernda,MDD,vic:rail:MDD,GTFS stops,P1 P2,P1 P2,0,2,,,
+Merri,MER,vic:rail:MER,GTFS stops,P1 P2,P1 P2,0,2,,,
+Middle Brighton,MBN,vic:rail:MBN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Middle Footscray,MFY,vic:rail:MFY,GTFS stops,P1 P2,P1 P2,0,4,,,
+Middle Gorge,MMR,vic:rail:MMR,GTFS stops,P1 P2,P1 P2,0,2,,,
+Mitcham,MCH,vic:rail:MCH,GTFS stops,P1 P2,P1 P2,0,2,,,
+Moe,MOE,vic:rail:MOE,Station only,,,1510,1,,,V/Line stop has no numbered assignment. All platforms only.
+Montmorency,MMY,vic:rail:MMY,GTFS stops,P1 P2,P1 P2,0,2,,,
+Moonee Ponds,MPD,vic:rail:MPD,GTFS stops,P1 P2,P1 P2,0,2,,,
+Moorabbin,MRN,vic:rail:MRN,GTFS stops,P1 P2 P3,P1 P3,0,3,,,
+Mooroolbark,MLK,vic:rail:MLK,GTFS stops,P1 P2,P1 P2,0,2,,,
+Mooroopna,MPA,vic:rail:MPA,Station only,,,412,1,,,V/Line stop has no numbered assignment. All platforms only.
+Mordialloc,MOR,vic:rail:MOR,GTFS stops,P1 P2,P1 P2,0,2,,,
+Moreland,MLD,vic:rail:MLD,GTFS stops,P1 P2,P1 P2,0,2,,,
+Morradoo,MRO,vic:rail:MRO,GTFS stops,P1,P1,0,1,,,
+Morwell,MWL,vic:rail:MWL,Station only,,,1510,2,,,V/Line stop has no numbered assignment. All platforms only.
+Mount Waverley,MWY,vic:rail:MWY,GTFS stops,P1 P2,P1 P2,0,2,,,
+Murchison East,MST,vic:rail:MST,Station only,,,412,1,,,V/Line stop has no numbered assignment. All platforms only.
+Murrumbeena,MRB,vic:rail:MRB,GTFS stops,P1 P2,P1 P2,0,2,,,
+Nagambie,NGE,vic:rail:NGE,Station only,,,412,1,,,V/Line stop has no numbered assignment. All platforms only.
+Nar Nar Goon,NNG,vic:rail:NNG,Station only,,,1465,2,,,V/Line stop has no numbered assignment. All platforms only.
+Narre Warren,NWA,vic:rail:NWA,GTFS stops,P1 P2,P1 P2,0,2,,,
+Newmarket,NKT,vic:rail:NKT,GTFS stops,P1 P2,P1 P2,0,2,,,
+Newport,NPT,vic:rail:NPT,GTFS stops,P1 P2,P1 P2,0,2,,,
+Noble Park,NPK,vic:rail:NPK,GTFS stops,P1 P2,P1 P2,0,2,,,
+North Brighton,NBN,vic:rail:NBN,GTFS stops,P1 P2,P1 P2,0,2,,,
+North Geelong,NGL,vic:rail:NGL,Station only,,,3020,2,,,V/Line stop has no numbered assignment. All platforms only.
+North Melbourne,NME,vic:rail:NME,GTFS stops,P1 P2 P3 P4 P5 P6,P1 P2 P3 P4 P5 P6,303,6,,,
+North Richmond,NRM,vic:rail:NRM,GTFS stops,P1 P2,P1 P2,0,2,,,
+North Shore,NSH,vic:rail:NSH,Station only,,,2838,3,,,V/Line stop has no numbered assignment. All platforms only.
+North Williamstown,NWN,vic:rail:NWN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Northcote,NCE,vic:rail:NCE,GTFS stops,P1 P2,P1 P2,0,2,,,
+Nunawading,NWG,vic:rail:NWG,GTFS stops,P1 P2,P1 P2,0,2,,,
+Oak Park,OKP,vic:rail:OKP,GTFS stops,P1 P2,P1 P2,0,2,,,
+Oakleigh,OAK,vic:rail:OAK,GTFS stops,P1 P2,P1 P2,0,2,,,
+Officer,OFC,vic:rail:OFC,GTFS stops,P1 P2,P1 P2,0,2,,,
+Ormond,OMD,vic:rail:OMD,GTFS stops,P1 P2 P3,P1 P3,0,3,,,
+Pakenham,PKM,vic:rail:PKM,GTFS stops,P1 P2,P1 P2,1479,2,,,
+Parkdale,PKD,vic:rail:PKD,GTFS stops,P1 P2,P1 P2,0,2,,,
+Parkville,PKV,vic:rail:PKV,GTFS stops,P1 P2,P1 P2,0,2,,,
+Parliament,PAR,vic:rail:PAR,GTFS stops,P1 P2 P3 P4,P1 P2 P3 P4,0,4,,,
+Pascoe Vale,PVL,vic:rail:PVL,GTFS stops,P1 P2,P1 P2,0,2,,,
+Patterson,PAT,vic:rail:PAT,GTFS stops,P1 P2 P3,P1 P3,0,3,,,
+Prahran,PRA,vic:rail:PRA,GTFS stops,P1 P2,P1 P2,0,2,,,
+Preston,PRE,vic:rail:PRE,GTFS stops,P1 P2,P1 P2,0,2,,,
+Pyramid,PYD,vic:rail:PYD,Station only,,,120,1,,,V/Line stop has no numbered assignment. All platforms only.
+Raywood,RAY,vic:rail:RAY,Station only,,,120,1,,,V/Line stop has no numbered assignment. All platforms only.
+Regent,REG,vic:rail:REG,GTFS stops,P1 P2,P1 P2,0,2,,,
+Reservoir,RES,vic:rail:RES,GTFS stops,P1 P2,P1 P2,0,2,,,
+Richmond,RMD,vic:rail:RMD,GTFS stops,P1 P2 P3 P4 P5 P6 P7 P8 P9 P10,P1 P2 P3 P4 P6 P7 P8 P9 P10,1509,10,,,
+Riddells Creek,RIK,vic:rail:RIK,Station only,,,1089,2,,,V/Line stop has no numbered assignment. All platforms only.
+Ringwood,RWD,vic:rail:RWD,GTFS stops,P1 P2 P3,P1 P2 P3,0,3,,,Station coordinates and connected track
+Ringwood East,RWE,vic:rail:RWE,GTFS stops,P1 P2,P1 P2,0,2,,,
+Ripponlea,RIP,vic:rail:RIP,GTFS stops,P1 P2,P1 P2,0,2,,,
+Riversdale,RIV,vic:rail:RIV,GTFS stops,P1 P2,P1 P2,0,2,,,
+Rochester,ROR,vic:rail:ROR,Station only,,,180,1,,,V/Line stop has no numbered assignment. All platforms only.
+Rockbank,RBK,vic:rail:RBK,Station only,,,2073,2,,,V/Line stop has no numbered assignment. All platforms only.
+Rosanna,ROS,vic:rail:ROS,GTFS stops,P1 P2,P1 P2,0,2,,,
+Rosedale,ROE,vic:rail:ROE,Station only,,,180,1,,,V/Line stop has no numbered assignment. All platforms only.
+Roxburgh Park,RXP,vic:rail:RXP,GTFS stops,P1 P2,P1 P2,0,2,,,
+Royal Park,RPK,vic:rail:RPK,GTFS stops,P1 P2,P1 P2,0,2,,,
+Rushall,RUS,vic:rail:RUS,GTFS stops,P1 P2,P1 P2,0,2,,,
+Ruthven,RUT,vic:rail:RUT,GTFS stops,P1 P2,P1 P2,0,2,,,
+Sale,SAE,vic:rail:SAE,Station only,,,180,1,,,V/Line stop has no numbered assignment. All platforms only.
+Sandown Park,SNP,vic:rail:SNP,GTFS stops,P1 P2,P1 P2,0,2,,,
+Sandringham,SHM,vic:rail:SHM,GTFS stops,P1,P1,0,1,,,
+Seaford,SEA,vic:rail:SEA,GTFS stops,P1 P2,P1 P2,0,2,,,
+Seaholme,SHE,vic:rail:SHE,GTFS stops,P1,P1,0,1,,,
+Seddon,SEN,vic:rail:SEN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Seymour,SER,vic:rail:SER,Station only,,,1235,3,,,V/Line stop has no numbered assignment. All platforms only.
+Shepparton,SNH,vic:rail:SNH,Station only,,,412,1,,,V/Line stop has no numbered assignment. All platforms only.
+Sherwood Park,SDP,vic:rail:SDP,Station only,,,300,1,,,V/Line stop has no numbered assignment. All platforms only.
+Showgrounds,SGS,vic:rail:SGS,Event service,P1,,0,2,,,"Event platform, inferred R9 lamp"
+Somerville,SVE,vic:rail:SVE,GTFS stops,P1,P1,0,1,,,
+South Geelong,SOG,vic:rail:SOG,Station only,,,3024,2,,,V/Line stop has no numbered assignment. All platforms only.
+South Kensington,SKN,vic:rail:SKN,GTFS stops,P1 P2,P1 P2,0,4,,,
+South Morang,SMG,vic:rail:SMG,GTFS stops,P1 P2,P1 P2,0,2,,,
+South Yarra,SYR,vic:rail:SYR,GTFS stops,P1 P2 P3 P4 P5 P6,P1 P2 P3 P4 P5 P6,0,6,,,
+Southern Cross,SSS,vic:rail:SSS,GTFS stops,P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P14 P15 P16,P9 P10 P11 P12 P13 P14,9231,9,,P1 P2 P3 P4 P5 P6 P7,No separate R9 lamp / Inferred from western regional pair and station plan
+Southland,SOU,vic:rail:SOU,GTFS stops,P1 P2,P1 P2,0,2,,,
+Spotswood,SPT,vic:rail:SPT,GTFS stops,P1 P2,P1 P2,0,2,,,
+Springhurst,SHT,vic:rail:SHT,Station only,,,196,2,,,V/Line stop has no numbered assignment. All platforms only.
+Springvale,SPG,vic:rail:SPG,GTFS stops,P1 P2,P1 P2,0,2,,,
+St Albans,SAB,vic:rail:SAB,GTFS stops,P1 P2,P1 P2,0,2,,,
+State Library,STL,vic:rail:STL,GTFS stops,P1 P2,P1 P2,0,2,,,
+Stony Point,STY,vic:rail:STY,GTFS stops,P1,P1,0,1,,,
+Stratford,STD,vic:rail:STD,Station only,,,180,1,,,V/Line stop has no numbered assignment. All platforms only.
+Strathmore,SME,vic:rail:SME,GTFS stops,P1 P2,P1 P2,0,2,,,
+Sunbury,SUY,vic:rail:SUY,GTFS stops,P1 P2,P1 P2,1045,3,,,
+Sunshine,SUN,vic:rail:SUN,GTFS stops,P1 P2 P3 P4,P1 P2,5087,4,,,
+Swan Hill,SWL,vic:rail:SWL,Station only,,,120,2,,,V/Line stop has no numbered assignment. All platforms only.
+Syndal,SYN,vic:rail:SYN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Talbot,TAT,vic:rail:TAT,Station only,,,108,1,,,V/Line stop has no numbered assignment. All platforms only.
+Tallarook,TOK,vic:rail:TOK,Station only,,,990,2,,,V/Line stop has no numbered assignment. All platforms only.
+Tarneit,TNT,vic:rail:TNT,Station only,,,2555,2,,,V/Line stop has no numbered assignment. All platforms only.
+Tecoma,TCM,vic:rail:TCM,GTFS stops,P1,P1,0,1,,,
+Terang,TER,vic:rail:TER,Station only,,,300,1,,,V/Line stop has no numbered assignment. All platforms only.
+Thomastown,TSN,vic:rail:TSN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Thornbury,TBY,vic:rail:TBY,GTFS stops,P1 P2,P1 P2,0,2,,,
+Toorak,TOR,vic:rail:TOR,GTFS stops,P1 P2 P3 P4,P1 P2,0,4,,,Inferred from continuous tracks to Malvern
+Tooronga,TGA,vic:rail:TGA,GTFS stops,P1 P2,P1 P2,0,2,,,
+Tottenham,TOT,vic:rail:TOT,GTFS stops,P1 P2,P1 P2,0,4,,,
+Town Hall,THL,vic:rail:THL,GTFS stops,P1 P2,P1 P2,0,2,,,
+Trafalgar,TAR,vic:rail:TAR,Station only,,,1465,2,,,V/Line stop has no numbered assignment. All platforms only.
+Traralgon,TRN,vic:rail:TRN,Station only,,,1510,2,,,V/Line stop has no numbered assignment. All platforms only.
+Tyabb,TAB,vic:rail:TAB,GTFS stops,P1,P1,0,1,,,
+Tynong,TYN,vic:rail:TYN,Station only,,,1465,2,,,V/Line stop has no numbered assignment. All platforms only.
+Union,UNN,vic:rail:UNN,GTFS stops,P1 P2 P3,P1 P2 P3,0,3,,,
+Upfield,UFD,vic:rail:UFD,GTFS stops,P1,P1,0,1,,,
+Upper Ferntree Gully,UFG,vic:rail:UFG,GTFS stops,P1 P2,P1 P2,0,2,,,
+Upwey,UPW,vic:rail:UPW,GTFS stops,P1 P2,P1 P2,0,2,,,
+Victoria Park,VPK,vic:rail:VPK,GTFS stops,P1 P2,P1 P2,0,2,,,
+Violet Town,VTN,vic:rail:VTN,Station only,,,196,2,,,V/Line stop has no numbered assignment. All platforms only.
+Wallan,WAN,vic:rail:WAN,Station only,,,1020,2,,,V/Line stop has no numbered assignment. All platforms only.
+Wandong,WDG,vic:rail:WDG,Station only,,,1020,2,,,V/Line stop has no numbered assignment. All platforms only.
+Wangaratta,WRT,vic:rail:WRT,Station only,,,196,2,,,V/Line stop has no numbered assignment. All platforms only.
+Warragul,WGL,vic:rail:WGL,Station only,,,1510,2,,,V/Line stop has no numbered assignment. All platforms only.
+Warrnambool,WBL,vic:rail:WBL,Station only,,,300,1,,,V/Line stop has no numbered assignment. All platforms only.
+Watergardens,WGS,vic:rail:WGS,GTFS stops,P1 P2 P3,P1 P2 P3,172,3,,,
+Watsonia,WAT,vic:rail:WAT,GTFS stops,P1 P2,P1 P2,0,2,,,
+Wattle Glen,WTT,vic:rail:WTT,GTFS stops,P1,P1,0,1,,,
+Waurn Ponds,WPP,vic:rail:WPP,Station only,,,2886,2,,,V/Line stop has no numbered assignment. All platforms only.
+Wendouree,WED,vic:rail:WED,Station only,,,1394,2,,,V/Line stop has no numbered assignment. All platforms only.
+Werribee,WER,vic:rail:WER,GTFS stops,P1 P2 P3,P1 P2 P3,389,3,,,
+West Footscray,WFY,vic:rail:WFY,GTFS stops,P1 P2 P3,P1 P2 P3,0,5,,,
+West Richmond,WRM,vic:rail:WRM,GTFS stops,P1 P2,P1 P2,0,2,,,
+West Tarneit,WET,vic:rail:WET,Station only,,,2526,2,,,V/Line stop has no numbered assignment. All platforms only.
+Westall,WTL,vic:rail:WTL,GTFS stops,P1 P2 P3,P1 P2 P3,0,3,,,
+Westgarth,WTG,vic:rail:WTG,GTFS stops,P1 P2,P1 P2,0,2,,,
+Westona,WTO,vic:rail:WTO,GTFS stops,P1 P2,P1 P2,0,2,,,
+Williams Landing,WLD,vic:rail:WLD,GTFS stops,P1 P2,P1 P2,0,2,,,
+Williamstown,WIL,vic:rail:WIL,GTFS stops,P1,P1,0,1,,,
+Williamstown Beach,WBH,vic:rail:WBH,GTFS stops,P1 P2,P1 P2,0,2,,,
+Willison,WSN,vic:rail:WSN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Winchelsea,WIA,vic:rail:WIA,Station only,,,300,1,,,V/Line stop has no numbered assignment. All platforms only.
+Windsor,WIN,vic:rail:WIN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Wodonga,WOD,vic:rail:WOD,Station only,,,196,2,,,V/Line stop has no numbered assignment. All platforms only.
+Woodend,WNO,vic:rail:WNO,Station only,,,1202,2,,,V/Line stop has no numbered assignment. All platforms only.
+Wyndham Vale,WVL,vic:rail:WVL,Station only,,,2685,2,,,V/Line stop has no numbered assignment. All platforms only.
+Yarragon,YON,vic:rail:YON,Station only,,,1465,2,,,V/Line stop has no numbered assignment. All platforms only.
+Yarraman,YMN,vic:rail:YMN,GTFS stops,P1 P2,P1 P2,0,2,,,
+Yarraville,YVE,vic:rail:YVE,GTFS stops,P1 P2,P1 P2,0,2,,,
