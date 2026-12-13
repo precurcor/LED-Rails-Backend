@@ -20,7 +20,7 @@ def graph():
     raw = sorted(
         read(INPUT / "led-manifest.json")["leds"], key=lambda q: (q["channel"], q["index"])
     )
-    assert len(raw) == 2572
+    assert len(raw) == 2573
     by_node = {}
     by_edge = collections.defaultdict(list)
     nodes = {v["id"]: v for v in design["nodes"]}

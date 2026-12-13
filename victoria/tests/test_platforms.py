@@ -1,4 +1,4 @@
-"""R9 platform evidence. Includes deliberately unmapped and shared positions."""
+"""R10 platform evidence. Includes deliberately unmapped and shared positions."""
 
 import csv, unittest, sys, sqlite3
 from pathlib import Path
@@ -57,14 +57,14 @@ class Platforms(unittest.TestCase):
                 self.led[i][2] if i is not None else None for i in self.s[k]["platformLED"].values()
             ]
 
-        self.assertEqual(blocks("SSS"), [None] * 7 + list(range(1408, 1399, -1)))
+        self.assertEqual(blocks("SSS"), [1408] * 7 + list(range(1408, 1399, -1)))
         self.assertEqual(blocks("RWD"), [203, 204, 205])
         self.assertEqual(blocks("CLO"), [1057, 5368])
         self.assertEqual(blocks("FSY"), list(range(830, 836)))
-        self.assertEqual(blocks("BBH"), [None, 745, 746])
+        self.assertEqual(blocks("BBH"), [745, 745, 746])
         self.assertEqual(blocks("HKN"), [416, 417, 418, 419])
         self.assertEqual(blocks("RMD"), list(range(100, 110)))
-        self.assertEqual(blocks("FKN"), [691, 692, 692])
+        self.assertEqual(blocks("FKN"), [691, 5502, 692])
         for a, b in [("BMS", "CLO"), ("CLO", "RXP"), ("HTD", "RWD")]:
             for p in (1, 2):
                 self.assertIn(
@@ -73,6 +73,17 @@ class Platforms(unittest.TestCase):
                 )
         self.assertEqual(self.s["CLO"]["kea"]["2"], [1058])
 
+    def test_regional_choices_and_dedicated_branch(self):
+        unnumbered = [s for s in self.s.values() if not s["platforms"]
+                      and any(self.g.routes[r]["regional"] for r in s["served"])]
+        self.assertEqual(len(unnumbered), 94)
+        self.assertTrue(all(not s["platformLED"] and not s["booked"] for s in unnumbered))
+        def paths(k):
+            return [[self.led[i][2] for i in w["ids"]] for w in self.g.legs[k]["walks"]]
+        self.assertIn([687,4419,4409,690,5502],paths("KAN-FKN"))
+        self.assertTrue(all(p[:2] == [692,693] for p in paths("FKN-LWA")))
+        self.assertTrue(all(i in s["leds"] for s in self.s.values() for i in s["platformLED"].values()))
+
     def test_audit_roundtrip(self):
         with (ROOT / "data/platform-audit.csv").open(encoding="utf-8-sig") as f:
             rows = list(csv.DictReader(f))
@@ -80,10 +91,10 @@ class Platforms(unittest.TestCase):
         for r in rows:
             i = self.s[r["Code"]]["platformLED"][r["Platform"]]
             if i is None:
-                self.assertEqual(r["R9 LED"], "")
+                self.assertEqual(r["R10 LED"], "")
             else:
                 d, c, j, b = self.led[i][2:6]
                 self.assertEqual(
-                    [r["R9 LED"], r["Chain"], r["Index from 0"], r["Bank"]],
+                    [r["R10 LED"], r["Chain"], r["Index from 0"], r["Bank"]],
                     ["D" + str(d), str(c), str(j), str(b)],
                 )

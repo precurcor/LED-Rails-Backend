@@ -43,7 +43,7 @@ from navigation import pick_plan, build_navigation
 def validate(net, edits):
     def require(ok):
         if not ok:
-            raise ValueError("The correction must match R9 and follow a complete connected track.")
+            raise ValueError("The correction must match R10 and follow a complete connected track.")
 
     require(
         isinstance(edits, dict)

@@ -24,8 +24,8 @@ static void check(Report r){
   a[cellAndBank[i]/2]+=k;
   ch[b]+=k;cnt[b]+=(p.r!=0)+(p.g!=0)+(p.b!=0);
  }
- assert(r.bank1_uA==575600+FrameGuard::current(ch[0]) && r.bank2_uA==453200+FrameGuard::current(ch[1]));
- assert(r.peak1_uA==575600+cnt[0]*5500 && r.peak2_uA==453200+cnt[1]*5500);
+ assert(r.bank1_uA==576000+FrameGuard::current(ch[0]) && r.bank2_uA==453200+FrameGuard::current(ch[1]));
+ assert(r.peak1_uA==576000+cnt[0]*5500 && r.peak2_uA==453200+cnt[1]*5500);
  assert(r.total_uA<=2000000 && r.bank1_uA<=800000 && r.bank2_uA<=600000);
  assert(r.peak1_uA<=1400000 && r.peak2_uA<=1400000);
  for(const auto &w:windows)assert(FrameGuard::current(a[w[0]]+a[w[1]]+a[w[2]]+a[w[3]])<=60000);
@@ -35,12 +35,12 @@ extern "C" __declspec(dllexport) int testFrameGuard(){
 #else
 int main(){
 #endif
- const unsigned lens[8]={426,366,304,602,383,324,125,42};
+ const unsigned lens[8]={426,366,305,602,383,324,125,42};
  const unsigned banks[8]={1,0,0,0,1,1,0,0};
  unsigned i=0;
  for(unsigned k=0;k<8;k++)for(unsigned j=0;j<lens[k];j++,i++)assert((cellAndBank[i]&1)==banks[k]);
  assert(i==N);
- auto z=guard.limit(frame);check(z);assert(z.status==unchanged && z.total_uA==1628800);
+ auto z=guard.limit(frame);check(z);assert(z.status==unchanged && z.total_uA==1629200);
  for(auto &p:frame)p={255,255,255};
  z=guard.limit(frame);check(z);assert(z.status==tooManyChannels);
  for(unsigned k=0;k<5000;k++){

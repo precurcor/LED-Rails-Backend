@@ -1,4 +1,4 @@
-"""Station, switch and full-trip checks from R9 inputs, with synthetic API fixtures."""
+"""Station, switch and full-trip checks from R10 inputs, with synthetic API fixtures."""
 
 import unittest, sys, sqlite3, time, json, threading, urllib.request, urllib.error, collections
 from pathlib import Path
@@ -56,9 +56,9 @@ class TestConnections(unittest.TestCase):
                 self.assertTrue(all(0 <= a < b <= 1 for a, b in zip(w["t"], w["t"][1:])))
                 self.assertTrue(all((b - a) > 0.001 for a, b in zip(w["t"], w["t"][1:])))
                 allLights.update(ids)
-        self.assertEqual((len(self.g.legs), m, len(allLights)), (332, 1309, 2569))
+        self.assertEqual((len(self.g.legs), m, len(allLights)), (332, 1331, 2570))
         self.assertEqual(
-            {self.n["leds"][i][2] for i in set(range(2572)) - allLights}, {1432, 5401, 4666}
+            {self.n["leds"][i][2] for i in set(range(2573)) - allLights}, {1432, 5401, 4666}
         )
 
     def test_logical_index(self):
@@ -66,8 +66,8 @@ class TestConnections(unittest.TestCase):
 
         table = build(self.n, write=False)
         flat = [i for run in table["runs"] for i in run["ids"]]
-        self.assertEqual(sorted(flat), list(range(2572)))
-        self.assertEqual([table["index"][i][1] for i in flat], list(range(1, 2573)))
+        self.assertEqual(sorted(flat), list(range(2573)))
+        self.assertEqual([table["index"][i][1] for i in flat], list(range(1, 2574)))
         allowed = set()
         source = collections.defaultdict(set)
         dest = collections.defaultdict(set)
@@ -97,14 +97,14 @@ class TestConnections(unittest.TestCase):
                     if not seen or i != seen[-1]:
                         seen.append(i)
                 self.assertEqual(seen, w["ids"][:: -1 if r else 1], (k, r))
-        self.assertEqual(self.g.place("FSS-SSS", 0.821), 2428)
+        self.assertEqual(self.g.place("FSS-SSS", 0.821), 2429)
         self.assertEqual(
             self.g.legs["ERM-BLY"]["walks"][self.g.legs["ERM-BLY"]["default"][1]]["ids"][::-1],
             [41, 37, 33, 29, 25],
         )
         self.assertEqual(
             self.g.legs["FSS-SSS"]["walks"][self.g.legs["FSS-SSS"]["default"][0]]["ids"],
-            [2506, 2420, 2421, 2422, 2428, 2445],
+            [2507, 2421, 2422, 2423, 2429, 2446],
         )
 
     def test_all_trip_patterns(self):
@@ -135,7 +135,7 @@ class TestConnections(unittest.TestCase):
                     if j in mismatch:
                         conflicts[st] += 1
         self.assertEqual((count, total), (811, 13359))
-        self.assertEqual(conflicts, dict(MLK=3, FSS=2, CFD=2))
+        self.assertEqual(conflicts, {})
 
     def test_stop_platforms(self):
         self.assertEqual(sum(len(s["platforms"]) for s in self.g.st.values()), 527)
@@ -145,10 +145,10 @@ class TestConnections(unittest.TestCase):
                 if s["platformLED"][p] is not None:
                     self.assertIn(s["platformLED"][p], s["leds"])
                 else:
-                    self.assertTrue((k == "SSS" and int(p) < 8) or (k == "BBH" and p == "1"))
+                    self.fail((k, p, "unassigned"))
             if s["shared"]:
                 shared[k] = s["shared"]
-        self.assertEqual(shared, dict(FSS=["10", "12", "13"], FKN=["2", "3"]))
+        self.assertEqual(shared, dict(FSS=["10", "12", "13"], BBH=["1", "2"], SSS=list("12345678")))
 
     def test_neighbour_lane_injection(self):
         e = default_edits(self.n)
@@ -218,7 +218,7 @@ class TestLive(unittest.TestCase):
             req = urllib.request.Request(
                 root + "/api/source",
                 data=data,
-                headers={"Origin": origin, "X-Tracker": "R9", "Content-Type": "application/json"},
+                headers={"Origin": origin, "X-Tracker": "R10", "Content-Type": "application/json"},
             )
             with urllib.request.urlopen(req, timeout=4) as res:
                 return json.load(res)

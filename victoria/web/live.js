@@ -133,7 +133,7 @@ async function changeSource(next) {
       mode: 'same-origin',
       redirect: 'error',
       cache: 'no-store',
-      headers: { 'Content-Type': 'application/json', 'X-Tracker': 'R9' },
+      headers: { 'Content-Type': 'application/json', 'X-Tracker': 'R10' },
       body: JSON.stringify({ mode: next, key: secret }),
       signal: AbortSignal.timeout(5000),
     });

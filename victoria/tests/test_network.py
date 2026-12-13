@@ -33,7 +33,7 @@ def vehicle(m, tag, position, tid="dummy"):
     return v
 
 
-class TestR9(unittest.TestCase):
+class TestR10(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.graph = Network()
@@ -47,20 +47,20 @@ class TestR9(unittest.TestCase):
 
     def test_address_coverage(self):
         d = self.n
-        self.assertEqual(d["signature"], "8215dcfa23814cf2")
+        self.assertEqual(d["signature"], "9f69f59c2ee33318")
         self.assertEqual(
             [r[3:5] for r in d["leds"]],
             [
                 [c, j]
-                for c, n in enumerate([426, 366, 304, 602, 383, 324, 125, 42], 1)
+                for c, n in enumerate([426, 366, 305, 602, 383, 324, 125, 42], 1)
                 for j in range(n)
             ],
         )
-        self.assertEqual(sum(q[5] == 1 for q in d["leds"]), 1439)
-        self.assertEqual(len({q[2] for q in d["leds"]}), 2572)
+        self.assertEqual(sum(q[5] == 1 for q in d["leds"]), 1440)
+        self.assertEqual(len({q[2] for q in d["leds"]}), 2573)
         a = {i for s in d["stations"].values() if s["parent"] for i in s["leds"]}
         b = {i for l in d["legs"].values() for _, p in l["slots"] for i in p}
-        self.assertEqual(a | b, set(range(2572)))
+        self.assertEqual(a | b, set(range(2573)))
         self.assertFalse(a & b)
         self.assertEqual(header(d), (ROOT / "firmware/include/Catalog.h").read_text())
 
@@ -162,7 +162,7 @@ class TestR9(unittest.TestCase):
         engine = Engine(self.graph, feeds)
         live = engine.state("BEG", "BEG", "", AT)
         self.assertEqual(live["rejected"], 1)
-        self.assertEqual(sorted(live["trains"]), [[425, "BEG", "GPS"], [1242, "MBY", "GPS"]])
+        self.assertEqual(sorted(live["trains"]), [[425, "BEG", "GPS"], [1243, "MBY", "GPS"]])
         self.assertEqual(feeds.snapshot(NOW + STALE + 1), {})
         self.assertRaises(ValueError, decode, m.SerializeToString(), KINDS[0], NOW + STALE + 1)
         self.assertEqual(

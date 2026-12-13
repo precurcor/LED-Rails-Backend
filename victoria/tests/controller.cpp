@@ -13,16 +13,16 @@ void testCatalog() {
     for (int i = 0; i < R07_LED_COUNTS[k]; i++)
       assert(((tracker8::cellAndBank[offset++] & 1) + 1) ==
              R07_LED_POWER_BANKS[k]);
-  assert(offset == 2572);
+  assert(offset == 2573);
   assert(maps::routeCount == 21);
   for (auto &r : maps::routes) {
     assert(r.nw > r.n);
     for (int j = 0; j < r.nw; j++)
-      assert(r.walk[j] < 2572);
+      assert(r.walk[j] < 2573);
     memset(pixels, 0, sizeof pixels);
     for (int i = 0; i < r.count; i++) {
       auto index = r.paint[i];
-      assert(index < 2572);
+      assert(index < 2573);
       pixels[index] = {r.r, r.g, r.b};
     }
     auto report = guard.limit(pixels);
@@ -40,10 +40,14 @@ void testCatalog() {
         assert(sel.valid());
         assert(sel.litCount(false) == s.n);
         assert(sel.litCount(true) == (k ? (s.pfLed[k] == 65535 ? 0 : 1) : s.n));
-        if (k && s.pfLed[k] == 65535) {
-          assert(!sel.assigned() && !sel.scheduled());
-          assert((!strcmp(s.code, "SSS") && k <= 7) ||
-                 (!strcmp(s.code, "BBH") && k == 1));
+        assert(sel.assigned());
+        if (!strcmp(s.code, "SSS") && k && k <= 8)
+          assert(sel.shared() && sel.litIndex(true, 0) == s.pfLed[8]);
+        if (!strcmp(s.code, "BBH") && k && k <= 2)
+          assert(sel.shared() && sel.litIndex(true, 0) == s.pfLed[2]);
+        if (!strcmp(s.code, "FKN") && k) {
+          const unsigned frankston[] = {0,1058,1060,1059};
+          assert(k <= 3 && !sel.shared() && sel.litIndex(true, 0) == frankston[k]);
         }
         if (!strcmp(s.code, "SSS"))
           assert(sel.firstPlatform() == 9);
@@ -56,7 +60,7 @@ void testCatalog() {
           bool found = false;
           for (unsigned b = 0; b < s.n; b++)
             found |= s.indices[b] == px;
-          assert(found && px < 2572 &&
+          assert(found && px < 2573 &&
                  (k ? px == s.pfLed[k] : px == s.indices[a]));
         }
       }

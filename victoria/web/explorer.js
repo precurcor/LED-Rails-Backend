@@ -107,7 +107,7 @@ function searchJourney(reversed = null) {
     b = getEnd('destination');
   const mark = (x) => ref(x.id) + (x.description ? ' (' + x.description + ')' : '');
   txt('exactEndpoints', mark(a) + ' → ' + mark(b));
-  txt('mapLabel', 'Platform test · R9');
+  txt('mapLabel', 'Platform test · R10');
   txt('mapName', name(a.k) + ' ' + a.label + ' → ' + name(b.k) + ' ' + b.label);
   itineraries = planner.search(a.k, b.k, a.id, b.id);
   $('journeyOptions').hidden = !itineraries.length;

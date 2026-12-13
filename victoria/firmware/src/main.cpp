@@ -406,7 +406,7 @@ void setup() {
     for (;;)
       delay(500);
   }
-  prefs.begin("train-r9", false);
+  prefs.begin("train-r10", false);
   uint32_t stored = prefs.getUInt(maps::version + 2, 0xffffffff);
   ui::Selection candidate = {uint8_t(stored >> 16), uint8_t(stored >> 8),
                              uint8_t(stored)};

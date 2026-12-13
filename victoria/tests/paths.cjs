@@ -87,9 +87,9 @@ for (const [a, destinations] of engine.adj) {
   }
 }
 assert.equal(engine.adj.size, 322);
-assert.equal(lamps.size, 697);
-assert.equal(covered.size, 2569);
-assert.equal(arcs, 2394);
+assert.equal(lamps.size, 698);
+assert.equal(covered.size, 2570);
+assert.equal(arcs, 2422);
 assert.equal(sections, 656);
 console.log(
   'All',
@@ -205,7 +205,7 @@ function search(a, b, p, q) {
 }
 const short = search('FSS', 'SSS', 1, 9)[0];
 assert.equal(short.n, 2n);
-assert.deepEqual(Paths.pick(short).ids, [2506, 2420, 2421, 2422, 2428, 2445]);
+assert.deepEqual(Paths.pick(short).ids, [2507, 2421, 2422, 2423, 2429, 2446]);
 assert.throws(() => Paths.pick(short, short.n), RangeError);
 assert.deepEqual(Paths.pick(search('ERM', 'BLY', 2, 4)[0]).ids, [25, 29, 33, 37, 41]);
 assert.equal(search('ERM', 'BLY', 1, 4)[0].cost, 1);

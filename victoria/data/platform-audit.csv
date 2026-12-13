@@ -1,4 +1,4 @@
-﻿Station,Code,Platform,DTP stop ID,Source,Latitude,Longitude,Timetable calls,Kea station blocks,R9 LED,Chain,Index from 0,Bank,Indicator,Basis
+﻿Station,Code,Platform,DTP stop ID,Source,Latitude,Longitude,Timetable calls,Kea station blocks,R10 LED,Chain,Index from 0,Bank,Indicator,Basis
 Aircraft,ACF,1,13738,GTFS stops,-37.86650861,144.76090332,1314,D861,D861,4,231,1,Individual,Kea stop match
 Aircraft,ACF,2,13739,GTFS stops,-37.8665901,144.76092359,1353,D862,D862,4,230,1,Individual,Kea stop match
 Alamein,ALM,1,11197,GTFS stops,-37.86818601,145.07970463,2222,,D268,1,140,2,Individual,Single platform and lamp
@@ -29,7 +29,7 @@ Balaclava,BCV,1,14288,GTFS stops,-37.86936143,144.99350416,1459,D721,D721,3,62,1
 Balaclava,BCV,2,14287,GTFS stops,-37.86938981,144.99358296,1475,D722,D722,3,85,1,Individual,Kea stop match
 Batman,BAT,1,14306,GTFS stops,-37.73336091,144.96285634,1024,D1101,D1101,5,311,2,Individual,Kea stop match
 Batman,BAT,2,14307,GTFS stops,-37.73336815,144.96275402,1045,D1102,D1102,5,312,2,Individual,Kea stop match
-Baxter,BXR,1,5701,GTFS stops,-38.19399838,145.16055005,322,,D696,3,275,1,Individual,Single platform and lamp
+Baxter,BXR,1,5701,GTFS stops,-38.19399838,145.16055005,322,,D696,3,276,1,Individual,Single platform and lamp
 Bayswater,BAY,1,11410,GTFS stops,-37.84141772,145.26773459,1049,D227,D227,1,383,2,Individual,Kea stop match
 Bayswater,BAY,2,11411,GTFS stops,-37.84138285,145.26781495,1071,D228,D228,1,384,2,Individual,Kea stop match
 Beaconsfield,BFD,1,12176,GTFS stops,-38.05098451,145.36607033,1236,D520,D520,2,230,1,Individual,Kea stop match
@@ -43,7 +43,7 @@ Bentleigh,BEN,2,14240,GTFS stops,-37.91706521,145.03706157,0,D622,D622,3,133,1,I
 Bentleigh,BEN,3,14241,GTFS stops,-37.91708494,145.03716342,1898,D623,D623,3,134,1,Individual,Kea stop match
 Berwick,BEW,1,12178,GTFS stops,-38.03983078,145.3450326,1236,D516,D516,2,222,1,Individual,Kea stop match
 Berwick,BEW,2,12179,GTFS stops,-38.0397965,145.34515871,1272,D517,D517,2,223,1,Individual,Kea stop match
-Bittern,BIT,1,3236,GTFS stops,-38.33711179,145.17807927,322,,D704,3,291,1,Individual,Single platform and lamp
+Bittern,BIT,1,3236,GTFS stops,-38.33711179,145.17807927,322,,D704,3,292,1,Individual,Single platform and lamp
 Blackburn,BBN,1,12226,GTFS stops,-37.82019776,145.15006717,1724,D186,D186,1,303,2,Individual,Kea stop match
 Blackburn,BBN,2,12227,GTFS stops,-37.82010785,145.15008078,1833,D187,D187,1,304,2,Individual,Kea stop match
 Blackburn,BBN,3,12228,GTFS stops,-37.82003596,145.15009394,385,D188,D188,1,305,2,Individual,Kea stop match
@@ -54,12 +54,12 @@ Boronia,BOR,2,11409,GTFS stops,-37.86040338,145.28477275,1071,D232,D232,1,392,2,
 Box Hill,BOX,2,12221,GTFS stops,-37.81934528,145.12183478,1675,D177,D177,1,282,2,Individual,Kea stop match
 Box Hill,BOX,3,12222,GTFS stops,-37.8192734,145.12184796,1805,D178,D178,1,283,2,Individual,Kea stop match
 Box Hill,BOX,4,12223,GTFS stops,-37.81911283,145.12138625,462,D179,D179,1,284,2,Individual,Kea stop match
-Brighton Beach,BBH,1,14274,GTFS stops,-37.92631065,144.98901038,0,,,,,,Display only,No separate R9 lamp
-Brighton Beach,BBH,2,14275,GTFS stops,-37.92635018,144.98921409,1445,D745,D745,3,16,1,Individual,Kea stop match
+Brighton Beach,BBH,1,14274,GTFS stops,-37.92631065,144.98901038,0,,D745,3,16,1,Shared,"Shared with P2 by design, no scheduled calls in baseline"
+Brighton Beach,BBH,2,14275,GTFS stops,-37.92635018,144.98921409,1445,D745,D745,3,16,1,Shared,Kea stop match
 Brighton Beach,BBH,3,14276,GTFS stops,-37.92660375,144.98928682,1475,D746,D746,3,15,1,Individual,Kea stop match
 Broadmeadows,BMS,1,15529,GTFS stops,-37.682979,144.91971723,1423,D1053,D1053,5,101,2,Individual,Kea stop match
 Broadmeadows,BMS,2,15530,GTFS stops,-37.682737,144.91979203,1484,D1054,D1054,5,102,2,Individual,Kea stop match
-Broadmeadows,BMS,3,26500,GTFS stops,-37.68265393,144.92019123,0,,D5361,5,103,2,Individual,Inferred from additional R9 regional track
+Broadmeadows,BMS,3,26500,GTFS stops,-37.68265393,144.92019123,0,,D5361,5,103,2,Individual,Inferred from additional R10 regional track
 Brunswick,BWK,1,14314,GTFS stops,-37.76774875,144.95965388,1024,D1085,D1085,5,343,2,Individual,Kea stop match
 Brunswick,BWK,2,14315,GTFS stops,-37.76778301,144.95955076,1045,D1086,D1086,5,344,2,Individual,Kea stop match
 Burnley,BLY,1,12247,GTFS stops,-37.8276961,145.00759694,1274,D122,D122,1,38,2,Individual,Kea stop match
@@ -101,12 +101,12 @@ Coburg,COB,2,14309,GTFS stops,-37.74201957,144.96327717,1045,D1098,D1098,5,320,2
 Collingwood,CWD,1,14335,GTFS stops,-37.80458937,144.99377067,2368,D1214,D1214,6,30,2,Individual,Kea stop match
 Collingwood,CWD,2,14334,GTFS stops,-37.80427333,144.99373379,2456,D1215,D1215,6,31,2,Individual,Kea stop match
 Coolaroo,CLO,1,26503,GTFS stops,-37.66103916,144.92608856,1415,D1057,D1057,5,110,2,Individual,Kea stop match
-Coolaroo,CLO,2,26504,GTFS stops,-37.66093868,144.926012,1468,D1058,D5368,5,112,2,Individual,Only R9 path from Broadmeadows P2 to Roxburgh Park P2
+Coolaroo,CLO,2,26504,GTFS stops,-37.66093868,144.926012,1468,D1058,D5368,5,112,2,Individual,Only R10 path from Broadmeadows P2 to Roxburgh Park P2
 Craigieburn,CGB,1,15527,GTFS stops,-37.60229293,144.94322791,511,D1065,D1065,5,127,2,Individual,Kea stop match
 Craigieburn,CGB,2,15528,GTFS stops,-37.6022373,144.94313883,2372,D1066,D1066,5,128,2,Individual,Kea stop match
 Cranbourne,CBE,1,12184,GTFS stops,-38.0997737,145.28074169,1254,D548,D548,2,192,1,Individual,Kea stop match
 Cranbourne,CBE,2,12185,GTFS stops,-38.09972949,145.28079974,1249,D549,D549,2,193,1,Individual,Kea stop match
-Crib Point,CPT,1,615,GTFS stops,-38.36593352,145.20400223,322,,D708,3,299,1,Individual,Single platform and lamp
+Crib Point,CPT,1,615,GTFS stops,-38.36593352,145.20400223,322,,D708,3,300,1,Individual,Single platform and lamp
 Croxton,CXT,1,15385,GTFS stops,-37.76413761,144.99708925,1223,D1238,D1238,6,208,2,Individual,Kea stop match
 Croxton,CXT,2,15386,GTFS stops,-37.76398313,144.99701396,1245,D1239,D1239,6,209,2,Individual,Kea stop match
 Croydon,CDN,1,12168,GTFS stops,-37.79520472,145.28073944,1040,D212,D212,1,365,2,Individual,Kea stop match
@@ -179,8 +179,8 @@ Footscray,FSY,4,15521,GTFS stops,-37.80158062,144.90229926,0,D833,D833,4,325,1,I
 Footscray,FSY,5,26508,GTFS stops,-37.80171835,144.90244301,2303,D834,D834,4,323,1,Individual,Kea stop match
 Footscray,FSY,6,26509,GTFS stops,-37.80188848,144.90238141,2345,D835,D835,4,322,1,Individual,Kea stop match
 Frankston,FKN,1,11220,GTFS stops,-38.14260955,145.12603509,1639,D691,D691,3,266,1,Individual,Kea stop match
-Frankston,FKN,2,11221,GTFS stops,-38.14270218,145.12619247,2036,D692,D692,3,267,1,Shared,Kea stop match
-Frankston,FKN,3,26510,GTFS stops,-38.14263048,145.12621712,322,D692,D692,3,267,1,Shared,Kea stop match
+Frankston,FKN,2,11221,GTFS stops,-38.14270218,145.12619247,2036,D692,D5502,3,268,1,Individual,"R10 upper terminus, branches from D690"
+Frankston,FKN,3,26510,GTFS stops,-38.14263048,145.12621712,322,D692,D692,3,267,1,Individual,Direct continuation towards Stony Point
 Gardenvale,GVE,1,14281,GTFS stops,-37.89661324,145.00412516,1459,D733,D733,3,40,1,Individual,Kea stop match
 Gardenvale,GVE,2,14282,GTFS stops,-37.89683958,145.00418728,1475,D734,D734,3,39,1,Individual,Kea stop match
 Gardiner,GAR,1,12269,GTFS stops,-37.85300263,145.05128687,1168,D283,D283,1,74,2,Individual,Kea stop match
@@ -211,7 +211,7 @@ Hampton,HAM,1,14272,GTFS stops,-37.93815735,145.00148844,1445,D749,D749,3,8,1,In
 Hampton,HAM,2,14273,GTFS stops,-37.93806747,145.00150225,1475,D750,D750,3,7,1,Individual,Kea stop match
 Hartwell,HWL,1,11202,GTFS stops,-37.84404669,145.07550115,1107,D258,D258,1,159,2,Individual,Kea stop match
 Hartwell,HWL,2,11201,GTFS stops,-37.8440127,145.07562705,1115,D259,D259,1,158,2,Individual,Kea stop match
-Hastings,HST,1,3580,GTFS stops,-38.30560413,145.18595837,322,,D702,3,287,1,Individual,Single platform and lamp
+Hastings,HST,1,3580,GTFS stops,-38.30560413,145.18595837,322,,D702,3,288,1,Individual,Single platform and lamp
 Hawksburn,HKN,1,14267,GTFS stops,-37.84465561,145.00170847,1811,D416,D416,2,26,1,Individual,Kea stop match
 Hawksburn,HKN,2,14268,GTFS stops,-37.84463109,145.00185687,1898,D417,D417,2,27,1,Individual,Kea stop match
 Hawksburn,HKN,3,14269,GTFS stops,-37.84453297,145.00191634,0,,D418,2,28,1,Individual,Inferred from continuous tracks to Malvern
@@ -267,7 +267,7 @@ Lalor,LAL,2,15369,GTFS stops,-37.66585113,145.01721583,1262,D1275,D1275,6,283,2,
 Laverton,LAV,1,13736,GTFS stops,-37.86373711,144.77203567,1314,D856,D856,4,238,1,Individual,Kea stop match
 Laverton,LAV,2,13737,GTFS stops,-37.86382718,144.77203296,487,D857,D857,4,239,1,Individual,Kea stop match
 Laverton,LAV,3,26513,GTFS stops,-37.86391788,144.77206432,1482,D858,D858,4,240,1,Individual,Kea stop match
-Leawarra,LWA,1,7878,GTFS stops,-38.15203472,145.13957959,322,,D694,3,271,1,Individual,Single platform and lamp
+Leawarra,LWA,1,7878,GTFS stops,-38.15203472,145.13957959,322,,D694,3,272,1,Individual,Single platform and lamp
 Lilydale,LIL,1,12164,GTFS stops,-37.75726653,145.34580971,1523,D219,D219,1,357,2,Individual,Kea stop match
 Lilydale,LIL,2,12165,GTFS stops,-37.75722021,145.34571994,525,D220,D220,1,356,2,Individual,Kea stop match
 Lynbrook,LBK,1,26514,GTFS stops,-38.05744197,145.24938669,1264,D540,D540,2,181,1,Individual,Kea stop match
@@ -319,7 +319,7 @@ Mordialloc,MOR,1,11236,GTFS stops,-38.00589057,145.087199,1852,D659,D659,3,206,1
 Mordialloc,MOR,2,11237,GTFS stops,-38.00583819,145.08730286,1942,D660,D660,3,207,1,Individual,Kea stop match
 Moreland,MLD,1,14310,GTFS stops,-37.75402664,144.96190371,1024,D1093,D1093,5,327,2,Individual,Kea stop match
 Moreland,MLD,2,14311,GTFS stops,-37.75400666,144.96179075,1045,D1094,D1094,5,328,2,Individual,Kea stop match
-Morradoo,MRO,1,2155,GTFS stops,-38.35382333,145.18942462,322,,D706,3,295,1,Individual,Single platform and lamp
+Morradoo,MRO,1,2155,GTFS stops,-38.35382333,145.18942462,322,,D706,3,296,1,Individual,Single platform and lamp
 Mount Waverley,MWY,1,12162,GTFS stops,-37.87531919,145.12754247,1175,D307,D307,1,122,2,Individual,Kea stop match
 Mount Waverley,MWY,2,12163,GTFS stops,-37.87522281,145.12771544,1200,D308,D308,1,139,2,Individual,Kea stop match
 Murrumbeena,MRB,1,13727,GTFS stops,-37.89023379,145.06733983,2508,D458,D458,2,92,1,Individual,Kea stop match
@@ -417,8 +417,8 @@ Seaford,SEA,2,11225,GTFS stops,-38.10405762,145.12826368,1872,D684,D684,3,251,1,
 Seaholme,SHE,1,13743,GTFS stops,-37.86783351,144.84096935,2309,,D877,4,256,1,Individual,Single platform and lamp
 Seddon,SEN,1,15349,GTFS stops,-37.80895069,144.8956504,1816,D838,D838,4,315,1,Individual,Kea stop match
 Seddon,SEN,2,15350,GTFS stops,-37.80898814,144.89572884,1860,D839,D839,4,314,1,Individual,Kea stop match
-Showgrounds,SGS,1,15526,Event service,,,0,,D1008,5,33,2,Individual,"Event platform, inferred R9 lamp"
-Somerville,SVE,1,5082,GTFS stops,-38.22543293,145.17629976,322,,D698,3,279,1,Individual,Single platform and lamp
+Showgrounds,SGS,1,15526,Event service,,,0,,D1008,5,33,2,Individual,"Event platform, inferred R10 lamp"
+Somerville,SVE,1,5082,GTFS stops,-38.22543293,145.17629976,322,,D698,3,280,1,Individual,Single platform and lamp
 South Kensington,SKN,1,15522,GTFS stops,-37.79953848,144.92538929,1816,D822,D822,4,364,1,Individual,Kea stop match
 South Kensington,SKN,2,15523,GTFS stops,-37.79960974,144.92534187,1860,D823,D823,4,363,1,Individual,Kea stop match
 South Morang,SMG,1,26522,GTFS stops,-37.64907911,145.06766922,1230,D1282,D1282,6,299,2,Individual,Kea stop match
@@ -429,14 +429,14 @@ South Yarra,SYR,3,14295,GTFS stops,-37.83852848,144.99222644,1895,D408,D408,2,14
 South Yarra,SYR,4,14296,GTFS stops,-37.83854824,144.99232817,2003,D409,D409,2,15,1,Individual,Kea stop match
 South Yarra,SYR,5,14297,GTFS stops,-37.83855822,144.99238471,35,D410,D410,2,16,1,Individual,Kea stop match
 South Yarra,SYR,6,14298,GTFS stops,-37.83855976,144.99247558,14,D411,D411,2,17,1,Individual,Kea stop match
-Southern Cross,SSS,1,26524,GTFS stops,-37.81672149,144.95202416,0,,,,,,Display only,No separate R9 lamp
-Southern Cross,SSS,2,22181,GTFS stops,-37.81679336,144.95201081,0,,,,,,Display only,No separate R9 lamp
-Southern Cross,SSS,3,22182,GTFS stops,-37.81729173,144.95216744,0,,,,,,Display only,No separate R9 lamp
-Southern Cross,SSS,4,22183,GTFS stops,-37.81735458,144.95215434,0,,,,,,Display only,No separate R9 lamp
-Southern Cross,SSS,5,22184,GTFS stops,-37.81774368,144.95224583,0,,,,,,Display only,No separate R9 lamp
-Southern Cross,SSS,6,22185,GTFS stops,-37.81783316,144.95220928,0,,,,,,Display only,No separate R9 lamp
-Southern Cross,SSS,7,22186,GTFS stops,-37.81755583,144.95180798,0,,,,,,Display only,No separate R9 lamp
-Southern Cross,SSS,8,22187,GTFS stops,-37.81765471,144.95179389,0,D1408,D1408,7,42,1,Individual,Kea stop match
+Southern Cross,SSS,1,26524,GTFS stops,-37.81672149,144.95202416,0,,D1408,7,42,1,Shared,Shared P1–8 by design
+Southern Cross,SSS,2,22181,GTFS stops,-37.81679336,144.95201081,0,,D1408,7,42,1,Shared,Shared P1–8 by design
+Southern Cross,SSS,3,22182,GTFS stops,-37.81729173,144.95216744,0,,D1408,7,42,1,Shared,Shared P1–8 by design
+Southern Cross,SSS,4,22183,GTFS stops,-37.81735458,144.95215434,0,,D1408,7,42,1,Shared,Shared P1–8 by design
+Southern Cross,SSS,5,22184,GTFS stops,-37.81774368,144.95224583,0,,D1408,7,42,1,Shared,Shared P1–8 by design
+Southern Cross,SSS,6,22185,GTFS stops,-37.81783316,144.95220928,0,,D1408,7,42,1,Shared,Shared P1–8 by design
+Southern Cross,SSS,7,22186,GTFS stops,-37.81755583,144.95180798,0,,D1408,7,42,1,Shared,Shared P1–8 by design
+Southern Cross,SSS,8,22187,GTFS stops,-37.81765471,144.95179389,0,D1408,D1408,7,42,1,Shared,Kea stop match
 Southern Cross,SSS,9,22188,GTFS stops,-37.81830897,144.95210524,2549,D1407,D1407,7,40,1,Individual,Kea stop match
 Southern Cross,SSS,10,22189,GTFS stops,-37.81833441,144.95201366,2971,D1406,D1406,7,39,1,Individual,Kea stop match
 Southern Cross,SSS,11,22190,GTFS stops,-37.81844914,144.95187417,2220,D1405,D1405,7,24,1,Individual,Kea stop match
@@ -455,7 +455,7 @@ St Albans,SAB,1,15361,GTFS stops,-37.74480388,144.79987058,1768,D928,D928,4,446,
 St Albans,SAB,2,15360,GTFS stops,-37.74485644,144.79978958,1854,D929,D929,4,447,1,Individual,Kea stop match
 State Library,STL,1,26552,GTFS stops,-37.80823559,144.96311741,2448,D1610,D1610,8,19,1,Individual,Kea stop match
 State Library,STL,2,26553,GTFS stops,-37.80813907,144.96326772,2425,D1611,D1611,8,18,1,Individual,Kea stop match
-Stony Point,STY,1,88,GTFS stops,-38.37405575,145.22133817,322,,D710,3,303,1,Individual,Single platform and lamp
+Stony Point,STY,1,88,GTFS stops,-38.37405575,145.22133817,322,,D710,3,304,1,Individual,Single platform and lamp
 Strathmore,SME,1,15539,GTFS stops,-37.74354828,144.9274304,1423,D1033,D1033,5,61,2,Individual,Kea stop match
 Strathmore,SME,2,15540,GTFS stops,-37.74369642,144.92714255,1484,D1034,D1034,5,62,2,Individual,Kea stop match
 Sunbury,SUY,1,26529,GTFS stops,-37.5792207,144.72797158,1397,D945,D945,4,479,1,Individual,Kea stop match
@@ -481,7 +481,7 @@ Tottenham,TOT,1,15512,GTFS stops,-37.79925095,144.86344464,1705,D910,D910,4,396,
 Tottenham,TOT,2,15513,GTFS stops,-37.79933243,144.86346501,1784,D911,D911,4,397,1,Individual,Kea stop match
 Town Hall,THL,1,26554,GTFS stops,-37.81608419,144.96672993,5030,D1614,D1614,8,11,1,Individual,Kea stop match
 Town Hall,THL,2,26555,GTFS stops,-37.8160419,144.96689012,5018,D1615,D1615,8,10,1,Individual,Kea stop match
-Tyabb,TAB,1,4318,GTFS stops,-38.25974029,145.18623113,322,,D700,3,283,1,Individual,Single platform and lamp
+Tyabb,TAB,1,4318,GTFS stops,-38.25974029,145.18623113,322,,D700,3,284,1,Individual,Single platform and lamp
 Union,UNN,1,26535,GTFS stops,-37.82234572,145.10157028,1541,D171,D171,1,270,2,Individual,Kea stop match
 Union,UNN,2,26536,GTFS stops,-37.82229958,145.1015033,1392,D172,D172,1,271,2,Individual,Kea stop match
 Union,UNN,3,26537,GTFS stops,-37.82227109,145.10141314,336,D173,D173,1,272,2,Individual,Kea stop match

@@ -339,7 +339,7 @@ function loadStopLed() {
     i = manual ?? (p ? s.platformLED[p] : s.leds.length === 1 ? s.leds[0] : null);
   options('stationLed', s.leds, idLabel, i);
   if (!Number.isInteger(i)) {
-    const option = new Option(p ? 'No R9 lamp assigned' : 'No fixed platform lamp', '-1');
+    const option = new Option(p ? 'No R10 lamp assigned' : 'No fixed platform lamp', '-1');
     option.disabled = true;
     $('stationLed').add(option, 0);
     $('stationLed').value = '-1';
@@ -462,7 +462,7 @@ function probe(zoomTo = false) {
   overlay = ids.filter((i) => i !== target).map((i) => [i, [2, 5, 8]]);
   advice(
     wire
-      ? 'DIN order follows the copper and can cross the map. This is the real address sent to R9.'
+      ? 'DIN order follows the copper and can cross the map. This is the real address sent to R10.'
       : 'Follow one continuous track from the city to the terminus. The wiring address is shown below the map.',
   );
   if (run)
@@ -617,7 +617,7 @@ on('find', () => {
   if (/^#\d+$/.test(str)) {
     const n = Number(str.slice(1)),
       i = demo.numbered.index.findIndex((v) => v[1] === n);
-    if (i < 0) return advice('Use a test number from #1 to #2572.', true);
+    if (i < 0) return advice('Use a test number from #1 to #2573.', true);
     $('walkMode').value = 'runs';
     probeList();
     const r = demo.numbered.index[i][0] - 1;
@@ -629,7 +629,7 @@ on('find', () => {
   }
   const n = Number(str.replace(/^D/i, '')),
     q = leds.find((v) => v[2] === n);
-  if (!q) return advice('No LED with that reference on R9.', true);
+  if (!q) return advice('No LED with that reference on R10.', true);
   $('walkMode').value = 'wire';
   probeList();
   $('chain').value = q[3];
@@ -728,7 +728,7 @@ $('file').onchange = async (e) => {
     changes = v;
     dirty = false;
     setEditor(stationMode);
-    advice('Imported matching R9 corrections.');
+    advice('Imported matching R10 corrections.');
   } catch {
     advice('Rejected file. Check the board version, LED choices and point order.', true);
   }

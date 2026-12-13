@@ -20,7 +20,7 @@ if not errorlevel 1 goto menu
 if errorlevel 1 goto failed
 :menu
 echo.
-echo   Victorian Train Tracker   R9
+echo   Victorian Train Tracker   R10
 echo.
 echo   1   Open Studio with Timetable and Live API controls
 echo   2   Start with live feeds using your Transport Victoria key

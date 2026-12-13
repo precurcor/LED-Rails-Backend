@@ -7,7 +7,7 @@ const map = $('map'),
   ctx = map.getContext('2d'),
   pid = $('oled').getContext('2d');
 const art = new Image(),
-  key = 'r9-' + net.catalog;
+  key = 'r10-' + net.catalog;
 let sel = { line: 'LIL', station: 'LIL', platform: '' },
   cur = { ...sel },
   stage = 0,
@@ -517,7 +517,7 @@ function describe() {
       s + ' · ' + r,
     ][stage],
   );
-  txt('mapLabel', stage ? 'Selection · ' + stage + ' / 3' : 'R9 · Front view');
+  txt('mapLabel', stage ? 'Selection · ' + stage + ' / 3' : 'R10 · Front view');
   txt('mapName', !stage ? 'Victorian network' : stage === 1 ? r : s);
   let detail = state
     ? state.trains.length +
@@ -538,7 +538,7 @@ function describe() {
         ? stage === 3 && a.platform
           ? pf(a.platform) +
             ' · ' +
-            (selectedLights().length ? address(selectedLights()[0]) : 'Display only · no R9 lamp')
+            (selectedLights().length ? address(selectedLights()[0]) : 'Display only · no R10 lamp')
           : s + ' · ' + selectedLights().length + ' station LEDs'
         : detail,
   );
@@ -563,7 +563,7 @@ function describe() {
 }
 function platformHint(k, p) {
   if (!Number.isInteger(platformIndex(k, p)))
-    return 'Display only. R9 has no separate LED for this platform. Select All platforms for station departures.';
+    return 'Display only. R10 has no separate LED for this platform. Select All platforms for station departures.';
   const others = stations[k].platforms.filter((q) => platformIndex(k, q) === platformIndex(k, p));
   const basis = Object.keys(changes.stops[k] || {}).some((i) => stations[k].stopCodes[i] === p)
     ? 'Manual'

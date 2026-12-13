@@ -1,6 +1,6 @@
 #pragma once
 #include "TrackerThermalGuard.h"
-// R9 optional host-tested startup sequence. Keeps the R8 namespace for compatibility.
+// R10 optional host-tested startup sequence. Keeps the R8 namespace for compatibility.
 // Apply outputs synchronously. Disable U8 before removing power. Initialise all data LOW.
 // Call with fresh observations. These bools are application inputs, not PGOOD GPIOs.
 namespace tracker8 {

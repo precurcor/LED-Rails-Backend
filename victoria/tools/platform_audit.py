@@ -1,4 +1,4 @@
-"""Write station-level coverage and trace each numbered platform to R9."""
+"""Write station-level coverage and trace each numbered platform to R10."""
 
 from pathlib import Path
 import csv, sqlite3, collections
@@ -30,7 +30,7 @@ def report(net):
                 "Numbered platforms",
                 "Numbered with calls",
                 "Unnumbered calls",
-                "R9 station LEDs",
+                "R10 station LEDs",
                 "Shared",
                 "Display only",
                 "Board notes",
@@ -47,7 +47,7 @@ def report(net):
                 "Longitude",
                 "Timetable calls",
                 "Kea station blocks",
-                "R9 LED",
+                "R10 LED",
                 "Chain",
                 "Index from 0",
                 "Bank",

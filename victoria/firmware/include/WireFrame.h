@@ -69,7 +69,7 @@ inline bool parse(char *src, size_t len, ui::Selection expected, Frame &frame,
   frame.sel = expected;
   char *pos = nullptr;
   bool first = true;
-  bool seen[2572] = {};
+  bool seen[2573] = {};
   for (char *row = strtok_r(src, "\n", &pos); row;
        row = strtok_r(nullptr, "\n", &pos)) {
     char *fields[10];
@@ -111,7 +111,7 @@ inline bool parse(char *src, size_t len, ui::Selection expected, Frame &frame,
       frame.total = b;
       first = false;
     } else if (is(0, "P") && n == 5 && frame.count < 312) {
-      if (!bounded(fields[1], 2571, a) || seen[a] ||
+      if (!bounded(fields[1], 2572, a) || seen[a] ||
           !bounded(fields[2], 12, b) || !bounded(fields[3], 12, c) ||
           !bounded(fields[4], 12, d))
         return false;

@@ -88,7 +88,7 @@ class Handler(BaseHTTPRequestHandler):
             not ipaddress.ip_address(self.client_address[0]).is_loopback
             or host not in (f"127.0.0.1:{port}", f"localhost:{port}")
             or self.headers.get("Origin") != "http://" + host
-            or self.headers.get("X-Tracker") != "R9"
+            or self.headers.get("X-Tracker") != "R10"
             or self.headers.get_content_type() != "application/json"
             or self.path != "/api/source"
         ):
@@ -148,7 +148,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/health":
                 return self.reply(
                     dict(
-                        revision="R9.4",
+                        revision="R10.5",
                         catalog=engine.graph.net["catalog"],
                         calendar=engine.graph.net["calendar"],
                         overrides=engine.graph.edits,

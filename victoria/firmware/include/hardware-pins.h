@@ -1,5 +1,5 @@
 #pragma once
-// R9 preserves the R07 pin names. This file only defines the pin map.
+// R10 preserves the R07 pin names. This file only defines the pin map.
 // Source: native KiCad schematic. ESP32-S3FN8 with quad flash; do not use octal-memory variants.
 #define OLED_SCLK_PIN 12
 #define OLED_MOSI_PIN 13
@@ -22,7 +22,7 @@
 #define OLED_INTERNAL_IREF_ARGUMENT 0x9E
 // 0x8E in Raystar's EXTERNAL-IREF example is incompatible with this board's NC IREF pin.
 static const unsigned char R07_LED_DATA_PINS[8] = {37,33,47,35,38,39,34,36};
-static const unsigned short R07_LED_COUNTS[8] = {426,366,304,602,383,324,125,42};
+static const unsigned short R07_LED_COUNTS[8] = {426,366,305,602,383,324,125,42};
 static const unsigned char R07_LED_POWER_BANKS[8] = {2,1,1,1,2,2,1,1};
 // Hold OE_N high and data low at reset. Start bank 1 first and wait at least 25 ms before bank 2.
 // Allow bank 2 to settle before asserting OE_N low, then send a black frame before any lit frame.

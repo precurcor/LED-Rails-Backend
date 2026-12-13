@@ -1,4 +1,4 @@
-"""Reconcile the DTP stop inventory with actual R9 station lamps.
+"""Reconcile the DTP stop inventory with actual R10 station lamps.
 
 A stop ID is never inferred from the order of records, a chain index or a
 neighbouring station. Unrepresented platforms have a null lamp.
@@ -23,7 +23,7 @@ def block_stops():
             m = re.match(r"^\s*(\d+),(.+)", text)
             if m:
                 # Some lines list many quoted stop IDs separated by semicolons.
-                # Both the block and the stop must belong to the same R9 station.
+                # Both the block and the stop must belong to the same R10 station.
                 mapping[int(m[1])].update(re.findall(r'"(\d+)"', m[2]))
     return mapping
 
@@ -31,16 +31,22 @@ def block_stops():
 # Fixed to an exact (station, platform, stop ID). A renumbered feed cannot inherit
 # the previous platform solely because a similar number appears at that station.
 DECISIONS = {
+    ("FKN", "2", "11221"): (5502, "R10 upper terminus, branches from D690"),
+    ("FKN", "3", "26510"): (692, "Direct continuation towards Stony Point"),
+    ("BBH", "1", "14274"): (745, "Shared with P2 by design, no scheduled calls in baseline"),
+    ("SSS", "1", "26524"): (1408, "Shared P1–8 by design"),
     ("RWD", "1", "12236"): (203, "Station coordinates and connected track"),
     ("RWD", "2", "12237"): (204, "Station coordinates and connected track"),
-    ("CLO", "2", "26504"): (5368, "Only R9 path from Broadmeadows P2 to Roxburgh Park P2"),
+    ("CLO", "2", "26504"): (5368, "Only R10 path from Broadmeadows P2 to Roxburgh Park P2"),
     ("FSS", "12", "12202"): (1422, "Shared with the P10 corridor"),
     ("FSS", "13", "12201"): (1422, "Shared with the P10 corridor"),
     ("SSS", "15", "26525"): (1401, "Inferred from western regional pair and station plan"),
     ("SSS", "16", "26526"): (1400, "Inferred from western regional pair and station plan"),
-    ("BMS", "3", "26500"): (5361, "Inferred from additional R9 regional track"),
-    ("SGS", "1", "15526"): (1008, "Event platform, inferred R9 lamp"),
+    ("BMS", "3", "26500"): (5361, "Inferred from additional R10 regional track"),
+    ("SGS", "1", "15526"): (1008, "Event platform, inferred R10 lamp"),
 }
+for p in range(2, 8):
+    DECISIONS["SSS", str(p), str(22179 + p)] = (1408, "Shared P1–8 by design")
 for code, base, first in [("HKN", 416, 14267), ("TOR", 424, 14263), ("ARM", 432, 14259)]:
     for j in (2, 3):
         DECISIONS[code, str(j + 1), str(first + j)] = (
@@ -81,11 +87,7 @@ def resolve(k, s, leds, manual=None):
             reason = "Single platform and lamp"
         else:
             i = None
-            reason = (
-                "No separate R9 lamp"
-                if (k == "SSS" and p in list("1234567")) or (k == "BBH" and p == "1")
-                else "Unresolved assignment"
-            )
+            reason = "Unresolved assignment"
         if i is not None and i not in s["leds"]:
             raise ValueError("Platform outside station")
         if p in out and out[p] != i:

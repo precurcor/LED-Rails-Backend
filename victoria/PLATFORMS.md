@@ -1,45 +1,28 @@
-# Station and platform audit · Studio 4
+# Platform assignments · Studio 5
 
-**13 December 2026** · [322 station records](data/station-audit.csv) · [527 numbered choices](data/platform-audit.csv) · [Seven route exceptions](data/continuity-review.csv)
+The [per-platform audit](data/platform-audit.csv) lists the stop ID, position, recorded calls, original Kea match, R10 component and physical address for every choice. See [station coverage](data/station-audit.csv), [all candidates](data/platform-review.csv) and the [continuity exceptions](data/continuity-review.csv). An empty exception file with a header is the required result for the pinned schedule.
 
-## What was checked
+| Location | Passenger selection | Physical association |
+|---|---|---|
+| Southern Cross | P1 through P8 | D1408 shared. Keep the actual platform on the display. |
+| Southern Cross | P9 through P14 | D1407 through D1402 in descending order. P9 is the first scheduled numbered option. |
+| Southern Cross | P15 and P16 | D1401 and D1400, inferred from the regional tracks. |
+| Flinders Street | P10, P12 and P13 | D1422 shared. Preserve three separate filters. |
+| Brighton Beach | P1 and P2 | D745 shared. Stop 14274 exists in the inventory but had no P1 calls. |
+| Brighton Beach | P3 | D746, unchanged. |
+| Frankston | P1, P2 and P3 | D691 at the bottom, D5502 at the top, D692 in the middle on the straight track to Leawarra. |
+| Regional stations with no published numbers | All platforms only | All physical lamps at the selected station. The editor can still inspect individual components. |
 
-- The bundled [Transport Victoria GTFS Schedule](https://opendata.transport.vic.gov.au/dataset/gtfs-schedule) was published on 11 December 2026. The two rail stops files match 319 station identities. All 524 numbered records at 225 stations agree with the application on parent station, stop ID and platform. Non-rail access points and replacement buses are excluded. [DTP describes the coverage of platform numbers](https://www.data.vic.gov.au/improving-platform-information-public-transport-timetables).
-- The other three map locations are Showgrounds, Flemington Racecourse and Carlsruhe. The first two retain P1 and P1/P2 from the design records, consistent with [Transport Victoria event instructions](https://transport.vic.gov.au/news-and-resources/events-and-public-transport/public-transport-for-the-good-things). They have no ordinary calls in this timetable. Carlsruhe has two through LEDs and no station selection.
-- The importer used to discard platforms without a call. It now includes 30 additional numbers, keeping station inventory and the train timetable separate. All 770,869 numbered calls across the timetable resolve to the same station and address as the selector. The other 134,631 calls have no number. V/Line station-only calls remain unallocated even at interchanges.
-- The matcher now reads all quoted stop IDs in each Kea block. It requires the block to belong to that R9 station. Earlier code read the first stop ID only. The station-local match supplies 485 assignments including two event choices. Another 19 have one numbered platform and one lamp. Other decisions and exceptions are recorded in tools/platforms.py. The history of the board, schematic geometry, station coordinates and connected trip tests inform these decisions. They do not constitute physical inspection.
-- Independent checks covered 527 platform selections on 321 selectable stations, every mapped lamp's chain and bank, 811 distinct timetable patterns and the eight physical chains. Reproduce the original stop file comparison using **python tools/verify_source.py path/to/gtfs.zip**. Compare data/source-audit.json against the input you used.
+## Why Kea had one lamp at this end
 
-## What the dial means
+In the original [MEL mapping](tools/inputs/MEL-trackBlocks.kml), the Southern Cross block 1408 lists stop **22187**, which matches P8. P1–7 have no entries on that block. The source maps the adjacent Metro platforms individually. Kea’s Melbourne configuration includes Metro and V/Line feeds. Its stops file supplies P9–14 and an unnumbered regional Southern Cross stop (20043). That feed structure is a plausible reason for grouping the regional end of the station. The KML alone does not establish how every live service was drawn. Only the author can confirm his design intent. The eight-way sharing is the Victorian adaptation.
 
-| Indicator | Choices | Behaviour |
-|---|---:|---|
-| Individual | 514 | A single assigned LED. 489 of these have numbered timetable calls. |
-| Shared | 5 | Flinders Street 10, 12 and 13 share D1422. Frankston 2 and 3 share D692. Each PID filter still uses its own stop. |
-| Display only | 8 | Southern Cross 1–7 and Brighton Beach 1 have no separate R9 lamp. No substitute light is shown. They are unavailable as physical endpoints in Between stations. |
+The inventory uses the [DTP schedule](https://opendata.transport.vic.gov.au/dataset/gtfs-schedule) archived in December 2026. See [source hashes](data/source-audit.json). 319 matching parent records provide 524 numbered stops. Three event platform choices at Showgrounds and Flemington Racecourse complete the 527. Carlsruhe is a through location. The other 94 unnumbered stations serve regional routes. Mixed stations retain numbered selections as well as All platforms. A blank stop assignment is never evidence for a numbered departure. A light can be assigned even when there are no scheduled calls for that platform.
 
-The dial starts at a platform with timed calls where possible. **No platform times** means there are no departures allocated to this number in the loaded timetable. Use **All platforms** to see station-level departures. In particular, 94 V/Line locations only supply station-level records. Numbering these from track count would be unreliable. A platform without scheduled assignments may still be a real platform.
+## Evidence and residual uncertainty
 
-## Three decisions worth reviewing
+The [rules](tools/platforms.py) key an override to station, platform and exact stop ID. Keep the review notes on Ringwood, Coolaroo, Broadmeadows, Showgrounds, Hawksburn, Toorak and Armadale. Inferred entries and shared lights remain map conventions. Topological continuity does not establish real signal or dispatch permission.
 
-**Southern Cross** has nine R9 lights. [The official precinct plan](https://www.ptv.vic.gov.au/assets/PTV-default-site/Maps-and-Timetables-PDFs/Maps/Southern-Cross-Station-maps/Southern-Cross-Station-Precinct-map.pdf) distinguishes metropolitan and regional platforms. P9 through P14 retain D1407 through D1402 respectively. D1408 matches stop 22187 for P8. P15 and P16 are inferred from the western pair in the drawing as D1401 and D1400 respectively. The map cannot distinguish the A/B halves. The 9,231 V/Line calls at Southern Cross use stop 20043 without a number. P1 through P7 have no dedicated indicator. Choosing the station-wide view includes the unnumbered calls.
+R10 adds crossovers to correct the City Loop departure at Flinders Street P2, Frankston services through Caulfield P2 and Lilydale services terminating at Mooroolbark P1. Frankston P2 branches to D690. The matching Kananook crossover allows working back towards the city. The five additions appear in the artwork and the graph. No path exception was suppressed. If the timetable changes, regenerate and inspect the full exception file.
 
-**Ringwood** now assigns P1 to D203, P2 to D204 and P3 to D205. Stops 12236 and 12237 are south to north in that order. The PCB has the same order at D203 and D204. The Kea hints had these two swapped. The R9 track from Heatherdale P2 reaches D204 but cannot reach D203. The correction removed 42 mismatches from the 811-pattern replay.
-
-**Coolaroo** retains P2 at D5368. The older D1058 hint cannot continue to Roxburgh Park P2 on R9. The only continuous path from Broadmeadows P2 to Roxburgh Park P2 goes through D5368. Trying D1058 introduced 16 extra pattern mismatches. Treat this as a schematic mapping decision.
-
-Other inferences are the extra track at Broadmeadows P3, the additional P3 and P4 tracks at Hawksburn, Toorak and Armadale, and the event lamp at Showgrounds. The CSV records each individual basis. Recheck any reassigned stops after service or track changes. Manual changes take precedence.
-
-## Remaining differences
-
-There are seven conflicts between an exact dwell platform and a continuous printed route across 13,359 calls counted once per distinct trip pattern. This differs from the count of calls in the full schedule. The selector identifies the requested platform. Train movement keeps the connected rail when both cannot be satisfied.
-
-| Location | Cases | Requested | Connected |
-|---|---:|---|---|
-| Mooroolbark | 3 | P1 D216 | D217 |
-| Flinders Street | 2 | P2 D1430 | D1431 |
-| Caulfield | 2 | P2 D449 | D448 |
-
-Use LED test → Timetabled trip with the pattern numbers from the exceptions CSV. Keep any proposed track changes separate until the silkscreen and real platform routing agree. This version changes no wiring.
-
-Rail data © State of Victoria, Department of Transport and Planning, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Schedule data are filtered and adapted for the R9 schematic. Original Kea map credit and licence are retained.
+The checks apply to the bundled dates. Use the newest verified timetable for operation. Live assignment is a separate question. Never fill a missing platform by copying a nearby station or selecting the first track.

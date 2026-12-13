@@ -1,5 +1,5 @@
-"""Convert Jay's R9 manifest, design graph and Kea station hints into a topology.
-Inputs: path to the R9 Mapping folder, layout.rail.json and original MEL trackBlocks.kml.
+"""Convert Jay's R10 manifest, design graph and Kea station hints into a topology.
+Inputs: path to the R10 Mapping folder, layout.rail.json and original MEL trackBlocks.kml.
 No consecutive block number assumptions are made.
 """
 
@@ -18,11 +18,11 @@ def create(mapping, layout, kml):
     layout = read(layout)
     manifest = read(mapping / "led-manifest.json")
     leds = sorted(manifest["leds"], key=lambda a: (a["channel"], a["index"]))
-    counts = [426, 366, 304, 602, 383, 324, 125, 42]
+    counts = [426, 366, 305, 602, 383, 324, 125, 42]
     assert [(a["channel"], a["index"]) for a in leds] == [
         (c + 1, j) for c, q in enumerate(counts) for j in range(q)
     ]
-    assert len(set(x["block"] for x in leds)) == 2572
+    assert len(set(x["block"] for x in leds)) == 2573
     nodes = {q["id"]: q for q in layout["nodes"]}
     edges = {q["id"]: q for q in layout["edges"]}
     adj = defaultdict(list)
@@ -270,7 +270,7 @@ def create(mapping, layout, kml):
     for v in paths.values():
         for _, p in v["slots"]:
             used.update(p)
-    leftovers = sorted(set(range(2572)) - used)
+    leftovers = sorted(set(range(2573)) - used)
     print(
         "lines",
         len(order),
@@ -289,7 +289,7 @@ def create(mapping, layout, kml):
         print(code, " ".join(lines[code]["stations"]))
     meta = {
         "schema": 1,
-        "revision": "R9",
+        "revision": "R10",
         "signature": hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest()[
             :16
         ],
@@ -311,11 +311,19 @@ if __name__ == "__main__":
         index = {(c, j): "D" + str(b) for _, _, b, c, j, *etc in data["leds"]}
         with (src / "data-connections.csv").open(encoding="utf-8-sig") as records:
             links = list(csv.DictReader(records))
-        assert len(links) == 2564 and len({r["Net"] for r in links}) == 2564
+        assert len(links) == 2565 and len({r["Net"] for r in links}) == 2565
+        # Interposed LEDs retain pre-existing net labels. A suffix is not an address.
+        manifest = read(src / "led-manifest.json")["leds"]
+        outputs = {v["dout"]: v for v in manifest}
+        inputs = {v["din"]: v for v in manifest}
+        assert len(inputs) == len(outputs) == len(manifest)
+        assert set(outputs) & set(inputs) == {r["Net"] for r in links}
         for r in links:
-            c, j = map(int, r["Net"].split("CH")[-1].split("_"))
+            driver, sink = outputs[r["Net"]], inputs[r["Net"]]
+            c, j = driver["channel"], driver["index"]
+            assert (sink["channel"], sink["index"]) == (c, j + 1)
             assert (index[c, j], index[c, j + 1]) == (r["From_DOUT_pad_1"], r["To_DIN_pad_4"])
-        print("Checked all 2564 LED-to-LED data connections.")
+        print("Checked all 2565 LED-to-LED data connections.")
     else:
         data = create(Path(sys.argv[1]), sys.argv[2], sys.argv[3])
     if data["unassigned"]:
