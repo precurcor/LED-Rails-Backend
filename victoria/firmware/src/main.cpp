@@ -122,7 +122,8 @@ void startPanel() {
   if (!FITTED_OLED)
     return;
   displayBus.begin(OLED_SCLK_PIN, -1, OLED_MOSI_PIN, -1);
-  delay(12);
+  // SSD1362 section 7.9 requires 50 ms after VCI stabilises before commands.
+  delay(60);
   digitalWrite(OLED_RESET_PIN, HIGH);
   delay(10);
   const uint8_t cfg[] = {0xfd,
