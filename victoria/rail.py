@@ -1,12 +1,12 @@
 """Static schedule + per-mode real-time snapshots. All times on the wire are Melbourne local."""
 
 from zoneinfo import ZoneInfo
-import datetime as dt, lzma, time, hashlib, threading, shutil, sqlite3, os, tempfile
+import datetime as dt, lzma, hashlib, threading, shutil, sqlite3, os, tempfile
 from refresh import DATA, ROOT, datekey, linecode
-from network import budget
+from live import adjusted_calls, progress, locate, restrict_motion, mileage
 
 MEL = ZoneInfo("Australia/Melbourne")
-from feeds_v2 import BASE, KINDS, MODES, STALE, Feeds, alert_payload
+from feeds_v2 import BASE, KINDS, MODES, STALE, BRIDGE_SECONDS, Feeds, alert_payload, freshness
 
 
 def decode(raw, kind, now):
@@ -16,7 +16,7 @@ def decode(raw, kind, now):
     if not msg.IsInitialized() or msg.header.incrementality != 0:
         raise ValueError("Expected a full snapshot")
     stamp = msg.header.timestamp
-    if not -30 <= now - stamp <= STALE:
+    if not -30 <= now - stamp <= freshness(kind):
         raise ValueError("Feed timestamp outside freshness window")
     if kind == KINDS[2]:
         return stamp, alert_payload(msg, now)
@@ -26,13 +26,20 @@ def decode(raw, kind, now):
             continue
         if kind == KINDS[0] and e.HasField("vehicle"):
             v = e.vehicle
-            if not v.HasField("position") or not -30 <= now - (v.timestamp or stamp) <= STALE:
+            if not -30 <= now - (v.timestamp or stamp) <= STALE:
                 continue
             p = v.position
             t = v.trip
-            if t.schedule_relationship in (3, 7):
+            identity = (t.trip_id or e.id, t.start_date)
+            if identity in values and values[identity]["stamp"] >= (v.timestamp or stamp):
                 continue
-            values[t.trip_id or e.id] = dict(
+            if t.trip_id and t.schedule_relationship in (3, 7):
+                values[identity] = dict(trip=t.trip_id, date=t.start_date,
+                                        stamp=v.timestamp or stamp, canceled=True)
+                continue
+            if not v.HasField("position"):
+                continue
+            values[identity] = dict(
                 trip=t.trip_id,
                 line=linecode(t.route_id),
                 date=t.start_date,
@@ -48,10 +55,15 @@ def decode(raw, kind, now):
         elif kind == KINDS[1] and e.HasField("trip_update"):
             u = e.trip_update
             t = u.trip
-            if not t.trip_id:
+            observed = u.timestamp or stamp
+            if not t.trip_id or not -30 <= now - observed <= STALE:
+                continue
+            identity = (t.trip_id, t.start_date)
+            if identity in values and values[identity]["stamp"] > observed:
                 continue
             info = dict(
                 canceled=t.schedule_relationship in (3, 7),
+                stamp=observed,
                 delay=u.delay if u.HasField("delay") else None,
                 events=[],
             )
@@ -65,11 +77,15 @@ def decode(raw, kind, now):
                         skip=s.schedule_relationship == 1,
                         reset=s.schedule_relationship == 2,
                         assigned=getattr(props, "assigned_stop_id", ""),
+                        arrival=s.arrival.time,
+                        arrival_delay=s.arrival.delay if s.arrival.HasField("delay") else None,
+                        departure=s.departure.time,
+                        departure_delay=s.departure.delay if s.departure.HasField("delay") else None,
                         time=event.time,
                         delay=event.delay if event.HasField("delay") else None,
                     )
                 )
-            values[(t.trip_id, t.start_date)] = info
+            values[identity] = info
     return stamp, values
 
 
@@ -110,6 +126,7 @@ def update_for(updates, t, day):
 
 
 def event_for(update, seq, stop, base):
+    """Single-event compatibility API. Route-aware predictions use adjusted_calls."""
     if not update:
         return base, False, ""
     if update["canceled"]:
@@ -137,56 +154,96 @@ def event_for(update, seq, stop, base):
     return base + (delay or 0), delay is not None, assigned
 
 
+
+CALLS = "SELECT seq,st,stop,arr,dep FROM calls WHERE t=? ORDER BY seq"
+DEPARTURES = """
+    SELECT c.t,c.seq,c.stop,c.p,c.dep,r.dest,r.mode,r.r,
+      (SELECT st FROM calls b WHERE b.t=c.t AND b.seq>c.seq ORDER BY seq LIMIT 1)
+    FROM calls c JOIN trips r ON r.t=c.t JOIN days a ON a.s=r.s AND a.d=?
+    WHERE c.pick=1 AND c.st=?"""
+
+
+def count_rejection(stats, reason):
+    stats["rejected"] += 1
+    stats["reasons"][reason] = stats["reasons"].get(reason, 0) + 1
+
+
+def batches(day, sec, *snapshots):
+    extra = sorted({
+        trip for snapshot in snapshots
+        for trip, date in snapshot if date == str(day) or not date and -3600 <= sec < 115200
+    })
+    # Bound SQL parameter counts even on a fully populated feed. This also
+    # handles an absolute stop-time prediction with no trip-level delay.
+    for i in range(0, len(extra), 400):
+        batch = extra[i:i+400]
+        yield batch, ",".join("?" for _ in batch)
+
+
+def departure_rows(con, day, station, sec, feeds):
+    params = day, station, sec - 7200, sec + 28800
+    if -28800 <= sec <= 115200:
+        yield from con.execute(DEPARTURES + " AND c.dep BETWEEN ? AND ?", params)
+    changes = [records for (_, kind), (_, records) in feeds.items() if kind == KINDS[1]]
+    for batch, placeholders in batches(day, sec, *changes):
+        yield from con.execute(DEPARTURES + f"""
+            AND c.dep NOT BETWEEN ? AND ? AND c.t IN ({placeholders})""", (*params, *batch))
+
+
+def candidates(con, day, mode, sec, updates, positions):
+    """Include affected services outside booked runs, with the same calendar gate."""
+    if 0 <= sec < 115200:
+        yield from con.execute("""
+            SELECT r.t,r.r,r.dir FROM days a JOIN trips r ON a.s=r.s JOIN runs v ON v.t=r.t
+            WHERE a.d=? AND r.mode=? AND v.lo<=? AND v.hi>=?""", (day, mode, sec, sec))
+    for batch, placeholders in batches(day, sec, updates, positions):
+        yield from con.execute(f"""
+            SELECT r.t,r.r,r.dir FROM trips r JOIN days a ON a.s=r.s JOIN runs v ON v.t=r.t
+            WHERE a.d=? AND r.mode=? AND (v.lo>? OR v.hi<?) AND r.t IN ({placeholders})""",
+            (day, mode, sec, sec, *batch))
+
+
 class Engine:
-    def __init__(self, network, feeds=None):
+    def __init__(self, network, feeds=None, *, cache_seconds=1, connected=False):
+        from presentation import Continuity
+        self.stability=Continuity() if connected else None
+        self.cache_seconds = cache_seconds
         self.graph = network
         self.feeds = feeds or Feeds()
         self.db = database()
         self.mutex = threading.Lock()
         self.last = None
         self.train_cache = None
+        self.history = {}
+        self.fixes = {}
+        self.channels = {}
 
     def departures(self, con, station, platform, at, feeds):
         now = int(at.timestamp())
         out = []
         codes = self.graph.st[station]["stopCodes"]
         for d, origin, sec in service_dates(at):
-            if sec < -28800 or sec > 115200:
-                continue
-            query = """SELECT c.t,c.seq,c.stop,c.p,c.dep,r.dest,r.mode,r.r,
-             (SELECT st FROM calls b WHERE b.t=c.t AND b.seq>c.seq ORDER BY seq LIMIT 1)
-             FROM calls c JOIN trips r ON r.t=c.t JOIN days a ON a.s=r.s AND a.d=?
-             WHERE c.st=? AND c.dep BETWEEN ? AND ? AND c.pick=1"""
-            for t, seq, stop, p, dep, dest, mode, line, nxt in con.execute(
-                query, (d, station, sec - 7200, sec + 28800)
-            ):
+            for t, seq, stop, p, dep, dest, mode, line, nxt in departure_rows(con, d, station, sec, feeds):
                 if not nxt:
                     continue
                 up = feeds.get((mode, KINDS[1]), (0, {}))[1]
                 change = update_for(up, t, d)
-                when, live, assigned = event_for(change, seq, stop, origin + dep)
-                if when is None or when < now - 20 or when > now + 28800:
+                vehicle = update_for(feeds.get((mode, KINDS[0]), (0, {}))[1], t, d)
+                if vehicle and vehicle.get("canceled"):
                     continue
-                if assigned and assigned != stop:
-                    if assigned in self.graph.stop and self.graph.stop[assigned] != station:
+                when, live = origin + dep, False
+                if change:
+                    calls = adjusted_calls(con.execute(CALLS, (t,)), change, origin, self.graph)
+                    index = next((i for i, c in enumerate(calls[:-1]) if c[4] == seq), None)
+                    if index is None:
                         continue
-                    p = codes.get(assigned, "")
-                if platform and p != platform:
+                    _, assigned, _, departure, _, live = calls[index]
+                    when = origin + departure
+                    nxt = calls[index + 1][0]
+                    if assigned != stop:
+                        p = codes.get(assigned, "")
+                if when < now - 20 or when > now + 28800 or platform and p != platform:
                     continue
-                if change and any(e["skip"] for e in change["events"]):
-                    nxt = next(
-                        (
-                            k
-                            for n, k, s in con.execute(
-                                "SELECT seq,st,stop FROM calls WHERE t=? AND seq>? ORDER BY seq",
-                                (t, seq),
-                            )
-                            if event_for(change, n, s, 0)[0] is not None
-                        ),
-                        "",
-                    )
-                    if not nxt:
-                        continue
                 out.append(
                     dict(
                         dest=dest or self.graph.routes[line]["name"],
@@ -201,153 +258,146 @@ class Engine:
                 )
         return sorted(out, key=lambda q: q["when"])[:3]
 
-    def trains(self, con, at, feeds):
-        key = (int(at.timestamp()) // 10, tuple(sorted((k, v[0]) for k, v in feeds.items())))
+    def trains(self, con, at, feeds, *, revision=None):
+        now = int(at.timestamp())
+        if revision is None:
+            revision = self.feeds.revision
+        key = (revision, now // self.cache_seconds,
+               tuple(sorted((pair, stamp, len(rows)) for pair, (stamp, rows) in feeds.items())))
         with self.mutex:
+            # Preserve continuity independently for concurrent feed views.
+            channel=revision[1] if isinstance(revision,tuple) else "combined"
+            history,fixes,continuity=self.history,self.fixes,self.stability
+            if channel!="combined":
+                from presentation import Continuity
+                history,fixes,continuity=self.channels.get(channel,({}, {}, Continuity() if self.stability else None))
             if self.last == key:
                 return self.train_cache
-            items = []
-            sources = {}
-            drops = 0
+            items, trace = [], []
+            sources, matching, next_history, next_fixes = {}, {}, {}, {}
             for mode, tag in MODES.items():
-                positions = feeds.get((mode, KINDS[0]))
+                observed = feeds.get((mode, KINDS[0]), (0, {}))[1]
                 updates = feeds.get((mode, KINDS[1]), (0, {}))[1]
-                if positions is not None and any(
-                    -30 <= at.timestamp() - p["stamp"] <= STALE for p in positions[1].values()
-                ):
-                    sources[tag] = "GPS"
-                    for v in positions[1].values():
-                        if at.timestamp() - v["stamp"] > STALE:
-                            continue
-                        trip = v["trip"]
-                        route = v["line"]
-                        expected = set()
-                        guided = {}
-                        dwell = None
-                        t = con.execute(
-                            "SELECT r,dir FROM trips WHERE t=? AND mode=?", (trip, mode)
-                        ).fetchone()
-                        rev = v["rev"]
-                        if t:
-                            route, dr = t
-                            rev = bool(dr)
-                            if v["seq"] or v["stop"]:
-                                calls = list(
-                                    con.execute(
-                                        "SELECT st,stop,seq FROM calls WHERE t=? ORDER BY seq",
-                                        (trip,),
-                                    )
-                                )
-                                j = next((i for i, c in enumerate(calls) if c[2] == v["seq"]), None)
-                                if j is None and v["stop"]:
-                                    j = next(
-                                        (i for i, c in enumerate(calls) if c[1] == v["stop"]), None
-                                    )
-                                if j is not None:
-                                    plan = self.graph.itinerary(
-                                        route, tuple((a, b) for a, b, _ in calls)
-                                    )
-                                    if plan:
-                                        if j:
-                                            guided = {
-                                                k: (idx, back) for (k, back), idx in plan[0][j - 1]
-                                            }
-                                            expected = set(guided)
-                                        if v["stopped"] and (
-                                            not v["stop"] or v["stop"] == calls[j][1]
-                                        ):
-                                            from refresh import dist
-
-                                            if (
-                                                dist(
-                                                    self.graph.st[calls[j][0]]["geo"],
-                                                    (v["lat"], v["lon"]),
-                                                )
-                                                <= 350
-                                            ):
-                                                dwell = plan[1][j]
-                        u = update_for(updates, trip, v["date"] or datekey(at))
-                        if u and u["canceled"]:
-                            continue
-                        i = (
-                            dwell
-                            if dwell is not None
-                            else self.graph.locate(
-                                route,
-                                v["lat"],
-                                v["lon"],
-                                rev,
-                                v["bearing"],
-                                v["stop"],
-                                v["stopped"],
-                                expected,
-                                guided,
-                            )
-                        )
-                        if i is None or route not in self.graph.routes:
-                            drops += 1
-                        else:
-                            items.append([i, route, "GPS"])
-                    continue
-                sources[tag] = "SCHEDULE"
+                connected = (mode, KINDS[0]) in feeds or (mode, KINDS[1]) in feeds
+                positions = {(v["trip"], v["date"]): v for v in observed.values() if v["trip"]}
+                matched, rejected = set(), {}
+                stats = matching[tag] = dict(
+                    received=sum(not v.get("held") for v in observed.values()),
+                    updates=sum(not v.get("held") for v in updates.values()),
+                    gps=0, adjusted=0, schedule=0, rejected=0,
+                    held=0, heldGPS=0, canceled=0, limited=0, reasons={},
+                )
+                # Each trip always gets its own source decision. A valid Metro fix
+                # cannot switch off the rest of Metro or steal a nearby train.
                 for d, origin, sec in service_dates(at):
-                    if not 0 <= sec < 115200:
-                        continue
-                    active = """SELECT r.t,r.r,r.dir FROM days a JOIN trips r ON a.s=r.s JOIN runs v ON v.t=r.t
-                          WHERE a.d=? AND r.mode=? AND v.lo<=? AND v.hi>=?"""
-                    for t, line, rev in con.execute(active, (d, mode, sec, sec)):
+                    for t, line, rev in candidates(con, d, mode, sec, updates, positions):
                         u = update_for(updates, t, d)
-                        if u and u["canceled"]:
+                        identity = (t, str(d)) if (t, str(d)) in positions else (t, "")
+                        vehicle = positions.get(identity)
+                        if (u and u["canceled"]) or (vehicle and vehicle.get("canceled")):
+                            stats["canceled"] += 1
+                            if vehicle:
+                                rejected[identity] = "canceled"
                             continue
-                        calls = []
-                        for seq, st, stop, arr, dep in con.execute(
-                            "SELECT seq,st,stop,arr,dep FROM calls WHERE t=? ORDER BY seq", (t,)
-                        ):
-                            if u:
-                                when, live, assigned = event_for(u, seq, stop, dep + origin)
-                                if when is None:
-                                    continue
-                                if self.graph.stop.get(assigned) == st:
-                                    stop = assigned
-                                arr += when - origin - dep
-                                dep = when - origin
-                            calls.append((st, stop, arr, dep))
-                        index = None
-                        plan = self.graph.itinerary(line, tuple((a, b) for a, b, _, _ in calls))
-                        for j, (st, stop, arr, dep) in enumerate(calls):
-                            if sec > dep:
-                                continue
-                            if sec >= arr:
-                                index = plan[1][j] if plan else self.graph.station(st, stop, rev)
-                            elif j:
-                                a, s, _, start = calls[j - 1]
-                                ratio = (sec - start) / max(arr - start, 1)
-                                index = (
-                                    self.graph.interpolate(plan[0][j - 1], ratio)
-                                    if plan
-                                    else self.graph.between(line, a, st, ratio, s, stop)
-                                )
-                            break
-                        if index is not None:
-                            items.append([index, line, "SCHEDULE"])
+                        calls = adjusted_calls(con.execute(CALLS, (t,)), u, origin, self.graph)
+                        expected = progress(calls, sec)
+                        if not calls or (not expected and not vehicle):
+                            continue
+                        path = tuple((c[0], c[1]) for c in calls)
+                        plan = self.graph.itinerary(line, path)
+                        lengths = mileage(self.graph, plan) if plan and connected else None
+                        history_key = revision, mode, d, t, path
+                        fix = None
+                        held_fix = False
+                        fix_stamp = None
+                        if vehicle and identity not in matched:
+                            predicted = bool(expected and calls[expected[0]][5])
+                            fix, reason = locate(self.graph, line, calls, plan, lengths,
+                                                 vehicle, origin, predicted)
+                            # A fresh prediction supersedes an old fix carried over
+                            # from a missing poll. Avoid pinning a moving train.
+                            if (not reason and predicted
+                                    and not u.get("held") and
+                                    (vehicle.get("held") or now - vehicle["stamp"] > BRIDGE_SECONDS)):
+                                fix, reason = None, "olderThanPrediction"
+                            if reason:
+                                rejected[identity] = reason
+                                # A corrupt replacement is different from an absent
+                                # entity. Prefer predictions, then a short hold on
+                                # the same itinerary before reverting to booked times.
+                                prior = fixes.get(history_key)
+                                if (prior and not predicted
+                                        and 0 <= now - prior[0] <= BRIDGE_SECONDS):
+                                    fix_stamp, fix = prior
+                                    held_fix = True
+                            else:
+                                matched.add(identity)
+                                fix_stamp = vehicle["stamp"]
+                                held_fix = bool(vehicle.get("held"))
+                        position = fix or expected
+                        if not position:
+                            continue
+                        limited = False
+                        if lengths:
+                            position, metres, limited = restrict_motion(
+                                position, lengths, history.get(history_key), now)
+                            next_history[history_key] = now, metres
+                            if fix:
+                                next_fixes[history_key] = fix_stamp, position
+                        j, fraction = position
+                        st, stop, _, _, _, adjusted = calls[j]
+                        dwell = fraction == 1.
+                        prev = (st, stop) if dwell else calls[j-1][:2]
+                        if dwell:
+                            index = plan[1][j] if plan else self.graph.station(st, stop, rev)
+                        elif plan:
+                            index = self.graph.interpolate(plan[0][j-1], fraction)
                         else:
-                            drops += 1
-            # Fixed LED order avoids frame-to-frame flicker under heavy load. Prefer observed vehicles.
-            items.sort(key=lambda a: (a[0], a[2] == "GPS"))
-            remaining = {i: self.graph.routes[line]["rgb"] for i, line, _ in items}
-            pages = []
-            while remaining:
-                page = budget(self.graph.net["leds"], remaining.items())
-                pages.append(page)
-                for i, c in page:
-                    del remaining[i]
+                            index = self.graph.between(line, prev[0], st, fraction, prev[1], stop)
+                        if index is None:
+                            count_rejection(stats, "noLED")
+                            continue
+                        held = bool(held_fix or (not fix and adjusted and u and u.get("held")))
+                        source = "GPS" if fix else "SCHEDULE"
+                        strategy = "GPS" if fix else "TRIP_UPDATE" if adjusted else "SCHEDULE"
+                        stats["heldGPS" if held_fix else "gps" if fix else
+                              "adjusted" if adjusted else "schedule"] += 1
+                        stats["limited"] += int(limited)
+                        stats["held"] += int(held)
+                        items.append([index, line, source])
+                        trace.append(dict(
+                            offset=index, line=line, mode=tag, source=source, trip=t, serviceDate=d,
+                            origin=prev[0], originStop=prev[1], destination=st, destinationStop=stop,
+                            fraction=round(fraction, 6), dwell=dwell, adjusted=adjusted,
+                            continuous=plan is not None and not plan[2], strategy=strategy,
+                            limited=limited, held=held,
+                            feedTime=fix_stamp if fix else u.get("stamp") if u else None,
+                        ))
+                for v in observed.values():
+                    identity = v["trip"], v["date"]
+                    if identity not in matched and not v.get("held"):
+                        count_rejection(stats, rejected.get(identity, "unmatchedTrip"))
+                sources[tag] = (
+                    "SCHEDULE" if not stats["gps"] and not stats["heldGPS"] and not stats["adjusted"] else
+                    "MIXED" if stats["schedule"] or stats["adjusted"] or stats["heldGPS"] else "GPS"
+                )
+            from presentation import compose
+            pages, visibility = (continuity.scene(self.graph,items,trace,now,revision)
+                                 if continuity else compose(self.graph,items,trace))
+            if channel=="combined":
+                self.history = next_history
+                self.fixes = next_fixes
+            else:
+                self.channels[channel]=next_history,next_fixes,continuity
             self.last = key
             self.train_cache = dict(
-                trains=items, pages=pages or [[]], sources=sources, rejected=drops
+                trains=items, pages=pages or [[]], sources=sources, trace=trace, sampled=now,
+                rejected=sum(m["rejected"] for m in matching.values()),
+                visibility=visibility, matching=matching,
             )
             return self.train_cache
 
-    def state(self, line, station, platform="", at=None, *, quarter=None):
+    def state(self, line, station, platform="", at=None, *, quarter=None, strategy="combined"):
         if (
             line not in self.graph.routes
             or station
@@ -359,24 +409,35 @@ class Engine:
         ):
             raise ValueError("Choose a listed line, station and platform")
         at = (at or dt.datetime.now(MEL)).astimezone(MEL)
+        if strategy not in ("combined","positions","updates"):
+            raise ValueError("Unsupported live strategy")
+        revision = None
         if quarter is not None:
-            if type(quarter) is not int or not 0 <= quarter < 96:
-                raise ValueError("Quarter must be 0 through 95")
+            if type(quarter) is not int or not 0 <= quarter < 1440:
+                raise ValueError("Local minute must be 0 through 1439")
             at = at.replace(
-                hour=quarter // 4, minute=(quarter % 4) * 15, second=0, microsecond=0, fold=0
+                hour=quarter // 60, minute=quarter % 60, second=0, microsecond=0, fold=0
             )
             feeds = {}
         else:
-            feeds = self.feeds.snapshot(at.timestamp())
+            # Snapshot and generation must refer to the same connection even
+            # if the user changes modes while this request is computing.
+            with self.feeds.lock:
+                feeds = self.feeds.snapshot(at.timestamp())
+                revision = (self.feeds.revision,strategy)
+            if strategy!="combined":
+                target=KINDS[0] if strategy=="positions" else KINDS[1]
+                feeds={k:v for k,v in feeds.items() if k[1] in (target,KINDS[2])}
         net = self.graph.net
         con = sqlite3.connect(self.db)
         try:
             departures = self.departures(con, station, platform, at, feeds)
-            mapdata = self.trains(con, at, feeds)
+            mapdata = self.trains(con, at, feeds, revision=revision)
         finally:
             con.close()
         valid = net["calendar"][0] <= datekey(at) <= net["calendar"][1]
         return dict(
+            strategy=strategy,
             catalog=net["catalog"],
             line=line,
             station=station,

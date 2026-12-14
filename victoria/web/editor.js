@@ -741,7 +741,10 @@ window.addEventListener('beforeunload', (e) => {
   }
 });
 describe();
-poll();
+poll().then(() => {
+  if (served && new URLSearchParams(location.search).get('day') === '1' && quarter < 0 && !stage && !edit)
+    dayMode();
+});
 initialiseSource();
 if (served) setInterval(poll, 10000);
 setInterval(() => {

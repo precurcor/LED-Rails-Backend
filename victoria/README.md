@@ -1,12 +1,14 @@
 # Victorian Train Tracker · Studio 5 for R10
 
+[R10.4 hardware](https://github.com/precurcor/Victoria-Live-Train-Map/tree/victoria-r10/victoria/R10.4) uses the same 2,573 LED addresses and GPIO assignments. Pair the R10.2 ten-second [controller](https://github.com/precurcor/LED-Rails-Firmware/tree/victoria-r10/victoria) with this server. The firmware keeps both LED banks and OLED boost disabled until commissioning.
+
 [Project handoff and remaining work](https://github.com/precurcor/Victoria-Live-Train-Map/blob/victoria-r10/victoria/HANDOFF.md) · [Platform findings](PLATFORMS.md) · [Station audit](data/station-audit.csv) · [Platform audit](data/platform-audit.csv)
 
 ## Start here
 
 Open the victoria folder in your clone or extract the release to a writable folder. On Windows, install Python 3.11 or later if needed and open **Start-Tracker.cmd**. Choose **1**, or wait five seconds. The first launch installs the packages in requirements.txt into a local virtual environment. Leave the terminal open while you use [Studio](http://127.0.0.1:8765). Stop the server with Ctrl+C.
 
-For a quick offline check, double-click **Victorian-Tracker-Studio.html**. It opens at 08:30 on Monday 14 December 2026 and cycles the three groups of LEDs for that time. Hold the dial or press T to explore all 96 quarter-hours. The map editor and its platform tester work offline. The local server adds a running clock and live data.
+For a quick offline check, double-click **Victorian-Tracker-Studio.html**. It opens at 08:30 on Monday 14 December 2026 and holds a single scene. Hold the dial or press T to browse 8,640 time slots. The map editor and its platform tester work offline. The local server adds a running clock and live data.
 
 For other desktop systems, run the following from the extracted folder in a Python environment.
 
@@ -17,9 +19,13 @@ python start.py
 
 ## Live data
 
-Choose **Live API** in the locally served Studio window. Enter your private subscription key from [Transport Victoria](https://opendata.transport.vic.gov.au/dataset/gtfs-realtime) and click **Test five feeds**. The separately named Data Platform tokens are unnecessary here. The server uses the KeyID header and also supplies the subscription header specified by the Metro API. No credentials are included.
+Choose **Live API** in the locally served Studio window. Enter your private subscription key from [Transport Victoria](https://opendata.transport.vic.gov.au/dataset/gtfs-realtime) and click **Test five feeds**. The separately named Data Platform tokens are unnecessary here. The server sends only the KeyId credential header plus an application user agent, with redirects disabled. No credentials are included.
 
-Open feed details to see Metro and V/Line vehicle positions, both trip-update streams and Metro alerts. The server checks them every 20 seconds while connected. Vehicle positions can be live while the PID still uses scheduled times. TT indicates an estimate, LIVE an updated departure time and GPS a position feed. Metro alert headlines appear below the controls when they match the selection. A 401 or 403 means the gateway rejected access. A 429 means the service is rate limiting requests.
+Each service uses matched position fixes, revised times and platforms where available, then its booked timetable. Never infer physical position accuracy from the source badge alone. Use the matching ten-second controller and backend together.
+
+Choose Combined, GPS or Trip updates to compare each estimate. The strategy query is specific to each viewer. The board uses combined mode by default. Day requests use quarter=510&event=1&step=10 for 08:30:10. The T marker after the event number distinguishes the 10-second protocol.
+
+Open feed details to see Metro and V/Line vehicle positions, both trip-update streams and Metro alerts. The server checks them every 30 seconds while connected. A failure on one feed leaves the others running. Authentication denials retry after five minutes. Trip and position records age out after 90 seconds. Alert headers may be up to ten minutes old and individual alert periods still apply. Vehicle positions can be live while the PID still uses scheduled times. TT indicates an estimate, LIVE an updated departure time and GPS a position feed. Metro alert headlines appear below the controls when they match the selection. A 401 or 403 indicates denied access. Verify gateway and network status. A 429 means the service is rate limiting requests.
 
 **Timetable** disconnects the live feeds, discards pending results and clears the session key from the local feed manager. The source choice applies to all sessions and boards using that server. Switching source, station or platform does not require restarting. The key is never exported, sent to the ESP32 or saved in the selection. Avoid saving the key in browser autofill if prompted. The optional second launcher menu choice prompts for a key directly in the terminal.
 
@@ -40,11 +46,11 @@ Press to choose a platform. The first numbered platform with scheduled calls ope
 
 ### Browse a day
 
-1. From the network view, hold the dial for about a second. In Studio you can also click **Day view** or press **T**. It opens at the most recent quarter-hour. Holding the dial inside a selection menu still cancels that selection.
-2. Turn one click or use the arrow buttons for 15 minutes forward or back. Midnight wraps within the same day. Drag the time slider to move further. The highlighted positions and the departures for your saved station and platform change together.
+1. From the network view, hold the dial for about a second. In Studio you can also click **Day view** or press **T**. It opens at the last received clock minute. Holding the dial inside a selection menu still cancels that selection.
+2. Turn one click or use the arrow buttons for ten seconds forward or back. Midnight wraps within the same day. Drag the time slider to move further. The highlighted positions and the departures for your saved station and platform change together.
 3. Press the dial once to resume. Esc also works in Studio. The controller closes this mode after 60 seconds without input.
 
-The standalone file uses the bundled Monday. The server and controller use the current Melbourne date and require a timetable covering that date. Day view uses only scheduled data. If you were watching live trains, other screens can continue using their feeds and your screen returns to its previous source when you exit. Studio shows every scheduled position together in day view. The controller keeps its normal power-limited display groups.
+The standalone file uses the bundled Monday. The server and controller use the current Melbourne date and require a timetable covering that date. Day view uses only scheduled data. If you were watching live trains, other screens can continue using their feeds and your screen returns to its previous source when you exit. The same power-limited scene is used on the board. At busy times secondary colour channels give way to additional train markers. Remaining overflows are reported in the visibility data.
 
 Studio 5 uses a new catalogue. Select your preferred platform again the first time you open this version.
 

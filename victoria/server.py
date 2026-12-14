@@ -9,17 +9,20 @@ VIEW = ROOT / "Victorian-Tracker-Studio.html"
 
 
 def wire(state, page=0):
-    def safe(s):
-        return "".join(x if 32 <= ord(x) < 127 and x != "|" else " " for x in str(s))[:31] or "-"
+    if __package__:
+        from labels import wire_label as safe
+    else:
+        from labels import wire_label as safe
 
     pages = state["pages"]
-    p = page % len(pages)
+    if len(pages)!=1 or page!=0: raise ValueError("Single-scene protocol requires page 0")
+    p = 0
     modes = set(state["sources"].values())
     source = "MIXED" if len(modes) > 1 else next(iter(modes))
     if not state["calendar"]:
         source = "EXPIRED"
     if state.get("quarter") is not None:
-        source = ("Q" if state["calendar"] else "X") + str(state["quarter"])
+        source = ("Q" if state["calendar"] else "X") + str(state["quarter"]) + "@" + str(state.get("event",0)) + "T"
     rows = [
         "|".join(
             map(
@@ -58,6 +61,40 @@ def wire(state, page=0):
     rows += ["P|%d|%d|%d|%d" % (i, *c) for i, c in pages[p]]
     body = ("\n".join(rows) + "\n").encode("ascii")
     return body + ("Z|%08x\n" % zlib.crc32(body)).encode("ascii")
+
+
+def select_state(engine, line, station, platform="", *, at=None, quarter=None, event=0, step=10, strategy="combined"):
+    if type(step) is not int or step!=10 or strategy not in ("combined","positions","updates"):
+        raise ValueError("Expected 10-second ticks and a supported feed selection")
+    if type(event) is not int or not -2_000_000<=event<=2_000_000:
+        raise ValueError("Event count out of range")
+    if quarter is None:
+        if event: raise ValueError("Set an anchor before stepping")
+        return engine.state(line, station, platform, at=at, strategy=strategy)
+    from events import EventClock, MEL, dt
+    with engine.mutex:
+        if not hasattr(engine, 'event_clock'):
+            engine.event_clock=EventClock(engine)
+    clock=engine.event_clock
+    day=(at or dt.datetime.now(MEL)).astimezone(MEL).date()
+    if type(quarter) is not int or not 0<=quarter<1440:
+        raise ValueError("Minute of day out of range")
+    index=(quarter*6+event)%8640
+    seconds=index*10
+    local=dt.datetime.combine(day,dt.time(seconds//3600,(seconds//60)%60,seconds%60),tzinfo=MEL)
+    cursor=clock.seek(local)
+    result=clock.state(line, station, platform, day, cursor)
+    if result["clock"]!=local.strftime("%H:%M"):
+        # This clock time was skipped at the spring transition. Avoid silently
+        # showing the following hour or blocking the microcontroller queue.
+        from presentation import compose
+        pages,visibility=compose(engine.graph,[],[])
+        result.update(clock=local.strftime("%H:%M"),calendar=False,dstGap=True,
+                      trace=[],trains=[],pages=pages,departures=[],matching={},
+                      visibility=visibility,eventChanges=0)
+    result.update(quarter=quarter,event=event,eventIndex=index,eventCount=8640,
+                  eventTime=local.strftime("%H:%M:%S"),step=10,strategy="timetable")
+    return result
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -148,7 +185,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/health":
                 return self.reply(
                     dict(
-                        revision="R10.5",
+                        revision="R10.2",
                         catalog=engine.graph.net["catalog"],
                         calendar=engine.graph.net["calendar"],
                         overrides=engine.graph.edits,
@@ -159,11 +196,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({"error": "Unknown endpoint"}, 404)
             args = dict(urllib.parse.parse_qsl(u.query, keep_blank_values=True, max_num_fields=8))
             quarter = int(args["quarter"]) if "quarter" in args else None
-            result = engine.state(
+            if "event" in args and args.get("step")!="10":
+                raise ValueError("An explicit detent count needs step=10")
+            result = select_state(engine,
                 args.get("line", "LIL"),
                 args.get("station", "LIL"),
                 args.get("platform", ""),
-                quarter=quarter,
+                strategy=args.get("strategy","combined"),step=int(args.get("step","10")),
+                quarter=quarter, event=int(args.get("event","0")), at=getattr(self.server, "fixed_at", None),
             )
             if u.path == "/frame":
                 return self.reply(wire(result, int(args.get("page", "0"))), kind="text/plain")
@@ -199,7 +239,7 @@ def main():
         ap.error("Run prepare.py first")
     edits = json.loads(args.edits.read_text("utf-8-sig")) if args.edits.exists() else None
     feeds = Feeds(os.environ.pop("VIC_GTFS_KEY", "").strip())
-    engine = Engine(Network(edits=edits), feeds)
+    engine = Engine(Network(edits=edits), feeds, connected=True)
     if engine.graph.net["catalog"].encode() not in VIEW.read_bytes():
         ap.error("Run prepare.py to update the viewer")
     http = ThreadingHTTPServer(("0.0.0.0" if args.lan else "127.0.0.1", args.port), Handler)

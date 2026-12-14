@@ -196,7 +196,8 @@ class TestLive(unittest.TestCase):
 
         f = Feeds("temporary", reject)
         f.cycle()
-        self.assertFalse(f.key)
+        self.assertTrue(f.key)
+        self.assertTrue(all(a["retryIn"] >= 299 for a in f.status()["feeds"]))
         self.assertTrue(all(a["status"] == "401" for a in f.status()["feeds"]))
         f.select("different")
         f.reader = lambda p, k: self.fake(p, k) if p[0] == 2 else b"bad"
@@ -247,6 +248,48 @@ class TestLive(unittest.TestCase):
             thread.join()
             http.server_close()
 
+    def test_reconnect_after_gateway_denial(self):
+        calls=[]
+        def deny(pair,key):
+            calls.append(pair)
+            raise urllib.error.HTTPError("fixture",403,"",{},None)
+        with patch("time.monotonic",return_value=500):
+            f=Feeds("temp",deny)
+            f.cycle()
+            f.cycle()
+            self.assertEqual(len(calls),5)
+            self.assertTrue(all(x["retryIn"]==300 and x["http"]==403 for x in f.status()["feeds"]))
+        f.reader=self.fake
+        with patch("time.monotonic",return_value=801):
+            f.cycle()
+            self.assertTrue(all(x["status"]=="ok" and x["retryIn"]==30 for x in f.status()["feeds"]))
+
+    def test_retry_after_and_bad_payload(self):
+        def limit(pair,key):
+            if pair==REQUESTS[0]:
+                raise urllib.error.HTTPError("fixture",429,"",{"Retry-After":"180"},None)
+            if pair==REQUESTS[1]:return b"wrong"
+            return self.fake(pair,key)
+        f=Feeds("fixture",limit)
+        f.cycle()
+        a,b,*rest=f.status()["feeds"]
+        self.assertEqual((a["http"],a["retryIn"]),(429,180))
+        self.assertEqual((b["http"],b["status"]),(200,"invalid"))
+        self.assertTrue(all(x["usable"] for x in rest))
+
+    def test_alert_freshness_and_periods(self):
+        pair=REQUESTS[-1]
+        msg=rt.FeedMessage.FromString(self.fake(pair,"fixture"))
+        stamp=msg.header.timestamp
+        period=msg.entity[0].alert.active_period.add()
+        period.start,period.end=stamp+100,stamp+190
+        f=Feeds()
+        f.cache[pair]=decode(msg.SerializeToString(),pair[1],stamp)
+        self.assertFalse(f.snapshot(stamp)[pair][1])
+        self.assertTrue(f.snapshot(stamp+180)[pair][1])
+        self.assertFalse(f.snapshot(stamp+190)[pair][1])
+        self.assertNotIn(pair,f.snapshot(stamp+601))
+
     def test_gateway_contract(self):
         with patch("feeds_v2.build_opener") as mock:
             mock.return_value.open.return_value.__enter__.return_value.read.return_value = (
@@ -260,7 +303,9 @@ class TestLive(unittest.TestCase):
                 self.assertNotIn("temporary", req.full_url)
                 self.assertEqual(req.host, "api.opendata.transport.vic.gov.au")
                 self.assertEqual(req.type, "https")
-                self.assertEqual("ocp-apim-subscription-key" in headers, p[0] == 2)
+                self.assertNotIn("ocp-apim-subscription-key", headers)
+                self.assertIn("VictorianTrainTracker/",headers["user-agent"])
+                self.assertEqual(headers["accept"],"*/*")
                 self.assertTrue(
                     req.full_url.endswith("/" + ("metro" if p[0] == 2 else "vline") + "/" + p[1])
                 )

@@ -21,7 +21,7 @@ constexpr uint32_t frameLife = 16000;
 struct UiState {
   ui::Picker picker;
   uint8_t brightness = 8;
-  uint32_t stamp = 1;
+  uint32_t stamp = 1, ticket = 0;
   int16_t probe = -1;
   int8_t walkLine = -1;
   uint16_t walkPos = 0;
@@ -31,11 +31,47 @@ struct Power {
   uint32_t cycle;
 };
 struct Feedback {
-  uint32_t complete;
+  uint32_t complete, ticket;
   bool failed;
 };
 QueueHandle_t uiQ, frames, powerQ, feedbackQ;
 UiState uiNow;
+// Only the UI task accesses the two queues. Opposite turns stay in order.
+struct Detents {
+  static constexpr unsigned capacity = 64;
+  int8_t pending[capacity];
+  unsigned head = 0, count = 0, overflow = 0;
+  void push(int delta) {
+    if (count == capacity) {
+      ++overflow;
+      Serial.println("Dial queue full: detent dropped");
+      return;
+    }
+    pending[(head + count) % capacity] = delta;
+    ++count;
+  }
+  int pop() {
+    int d = pending[head];
+    head = (head + 1) % capacity;
+    --count;
+    return d;
+  }
+} sampled;
+// ticket identifies the specific request acknowledged by the LED task.
+struct PreviewBuffer : Detents {
+  bool waiting = false;
+  void clear() {
+    head = count = 0;
+    waiting = false;
+  }
+} preview;
+void sampleDial() {
+  static ui::Quadrature rotary;
+  int turn = rotary.read(digitalRead(ENC_A_PIN) * 2 + digitalRead(ENC_B_PIN),
+                         ENCODER_COUNTS) * ENCODER_SIGN;
+  if (turn)
+    sampled.push(turn);
+}
 Preferences prefs;
 wire::Frame view;
 pid::Screen panel;
@@ -64,7 +100,16 @@ void spiSend(bool data, const uint8_t *bytes, size_t n) {
   displayBus.beginTransaction(SPISettings(4000000, MSBFIRST, SPI_MODE0));
   digitalWrite(OLED_DC_PIN, data);
   digitalWrite(OLED_CS_PIN, LOW);
-  displayBus.writeBytes(bytes, n);
+  // A full SSD1362 transfer takes 16.384 ms at 4 MHz. Poll the contacts
+  // between 512 us data bursts without releasing CS or changing the image.
+  while (n) {
+    size_t chunk = n > 256 ? 256 : n;
+    displayBus.writeBytes(bytes, chunk);
+    bytes += chunk;
+    n -= chunk;
+    if (data)
+      sampleDial();
+  }
   digitalWrite(OLED_CS_PIN, HIGH);
   displayBus.endTransaction();
 }
@@ -121,15 +166,16 @@ void startPanel() {
 }
 
 // One hardware RMT transmitter. The preceding output is detached and held LOW.
-// 40 MHz ticks. 0 = 350 ns high, 1 = 700 ns high, 1.25 us total per bit.
+// Locked timing candidate. At 40 MHz, 14 + 38 ticks give 1.30 us per bit.
+// 0 = 350 ns high, 950 ns low. 1 = 950 ns high, 350 ns low.
 void IRAM_ATTR translate(const void *raw, rmt_item32_t *dest, size_t size,
                          size_t room, size_t *consumed, size_t *sent) {
   const uint8_t *bytes = (const uint8_t *)raw;
   size_t n = size < room / 8 ? size : room / 8;
   for (size_t j = 0; j < n; j++)
     for (int b = 7; b >= 0; b--) {
-      uint32_t t = (bytes[j] & (1 << b)) ? 28 : 14;
-      dest++->val = t | (1u << 15) | ((50 - t) << 16);
+      uint32_t t = (bytes[j] & (1 << b)) ? 38 : 14;
+      dest++->val = t | (1u << 15) | ((52 - t) << 16);
     }
   *consumed = n;
   *sent = n * 8;
@@ -143,39 +189,187 @@ bool initTx() {
   return rmt_config(&cfg) == ESP_OK && rmt_driver_install(CH, 0, 0) == ESP_OK &&
          rmt_translator_init(CH, translate) == ESP_OK;
 }
-bool sendAll(bool blank, uint32_t cycle) {
-  unsigned offset = 0;
-  for (int k = 0; k < 8; k++) {
-    Power p{};
-    if (!xQueuePeek(powerQ, &p, 0) || p.cycle != cycle ||
-        (!p.black && !p.running))
-      return false;
-    int pin = R07_LED_DATA_PINS[k], n = R07_LED_COUNTS[k];
-    if (blank)
-      memset(grb, 0, n * 3);
-    else
-      for (int i = 0; i < n; i++) {
-        RGB c = pixels[offset + i];
-        grb[i * 3] = c.g;
-        grb[i * 3 + 1] = c.r;
-        grb[i * 3 + 2] = c.b;
-      }
-    if (rmt_set_gpio(CH, RMT_MODE_TX, gpio_num_t(pin), false) != ESP_OK)
-      return false;
-    auto r = rmt_write_sample(CH, grb, n * 3, true);
-    gpio_matrix_out(pin, SIG_GPIO_OUT_IDX, false, false);
-    gpio_set_level(gpio_num_t(pin), 0);
-    if (r != ESP_OK)
-      return false;
-    delayMicroseconds(320);
-    offset += n;
+enum class Transfer { Startup, Make, Retire, Replace };
+// These buffers belong exclusively to txTask. "sent" advances only after a
+// complete chain transfer. A fresh power cycle always re-establishes black.
+RGB sent[tracker8::N], stage[tracker8::N], envelope[tracker8::N];
+unsigned base[9];
+
+bool writeChain(int k, uint32_t cycle, Transfer phase, const RGB *image) {
+  Power p{};
+  const bool startup = phase == Transfer::Startup;
+  if (!xQueuePeek(powerQ, &p, 0) || p.cycle != cycle ||
+      (startup ? !p.black : !p.running))
+    return false;
+  int pin = R07_LED_DATA_PINS[k], n = R07_LED_COUNTS[k];
+  for (int i = 0; i < n; i++) {
+    RGB c = image[base[k] + i];
+    grb[i * 3] = c.g;
+    grb[i * 3 + 1] = c.r;
+    grb[i * 3 + 2] = c.b;
   }
-  return offset == tracker8::N;
+  if (rmt_set_gpio(CH, RMT_MODE_TX, gpio_num_t(pin), false) != ESP_OK)
+    return false;
+  auto r = rmt_write_sample(CH, grb, n * 3, true);
+  gpio_matrix_out(pin, SIG_GPIO_OUT_IDX, false, false);
+  gpio_set_level(gpio_num_t(pin), 0);
+  if (r != ESP_OK)
+    return false;
+  delayMicroseconds(320);
+  memcpy(sent + base[k], image + base[k], n * sizeof(RGB));
+  return true;
+}
+bool startupBlack(uint32_t cycle) {
+  for (int k = 0; k < 8; k++)
+    base[k + 1] = base[k] + R07_LED_COUNTS[k];
+  if (base[8] != tracker8::N)
+    return false;
+  memset(stage, 0, sizeof(stage));
+  for (int k = 0; k < 8; k++)
+    if (!writeChain(k, cycle, Transfer::Startup, stage))
+      return false;
+  return true;
+}
+unsigned channels(RGB p) {
+  return (p.r != 0) + (p.g != 0) + (p.b != 0);
+}
+uint8_t brightest(RGB p) {
+  uint8_t v = p.r > p.g ? p.r : p.g;
+  return v > p.b ? v : p.b;
+}
+// A pixel latches one complete GRB word. Different pixels, even on a single
+// chain, may latch at different times. Bound every combination by the larger
+// channel count at each physical location, all at the larger duty. The guard
+// depends only on channel count and summed duty at a location. Its scratch
+// result must be unchanged. Never transmit the synthetic envelope itself.
+RGB bound(RGB a, RGB b) {
+  unsigned n = channels(a) > channels(b) ? channels(a) : channels(b);
+  uint8_t v = brightest(a) > brightest(b) ? brightest(a) : brightest(b);
+  return {v, uint8_t(n >= 2 ? v : 0), uint8_t(n >= 3 ? v : 0)};
+}
+bool safeWith(const RGB *image) {
+  for (unsigned i = 0; i < tracker8::N; i++)
+    envelope[i] = bound(sent[i], image[i]);
+  return guard.limit(envelope).status == tracker8::unchanged;
+}
+bool sendChanges(uint32_t cycle, Transfer phase, unsigned &written) {
+  if (!safeWith(stage))
+    return false;
+  for (int k = 0; k < 8; k++) {
+    if (!memcmp(sent + base[k], stage + base[k], R07_LED_COUNTS[k] * sizeof(RGB)))
+      continue;
+    if (!writeChain(k, cycle, phase, stage))
+      return false;
+    written |= 1u << k;
+  }
+  return true;
+}
+RGB strongest(RGB p) {
+  if (p.r >= p.g && p.r >= p.b) return {p.r, 0, 0};
+  return p.g >= p.b ? RGB{0, p.g, 0} : RGB{0, 0, p.b};
+}
+bool handoffFits() {
+  for (unsigned i = 0; i < tracker8::N; i++)
+    envelope[i] = bound(stage[i], stage[i]);
+  return guard.limit(envelope).status == tracker8::unchanged;
+}
+bool sendTransition(uint32_t cycle) {
+  unsigned written = 0;
+  if (safeWith(pixels)) {
+    // Add incoming lights first. The original outgoing lights keep their
+    // existing colour. Never create a brighter RGB mixture by OR-ing colours.
+    bool entering = false, leaving = false;
+    for (unsigned i = 0; i < tracker8::N; i++) {
+      bool oldOn = channels(sent[i]), newOn = channels(pixels[i]);
+      entering |= !oldOn && newOn;
+      leaving |= oldOn && !newOn;
+      stage[i] = newOn ? pixels[i] : sent[i];
+    }
+    if (entering && leaving) {
+      if (!sendChanges(cycle, Transfer::Make, written))
+        return false;
+      // Shortest possible retire burst is 42 * 31.2 us + 320 us reset.
+      // Add 420 us for at least 2 ms between consecutive nominal latches.
+      delayMicroseconds(420);
+    }
+  } else {
+    // Simultaneous old and new loads exceed a guard. Retain every persistent
+    // lamp using the lower channel count. On disjoint chains try to hand off
+    // via one real outgoing and one real incoming lamp. If even that overlap
+    // is unsafe, release the outgoing load first. No unconditional clear.
+    int oldDot[8], newDot[8];
+    bool shared[8] = {};
+    RGB incoming[8];
+    for (int k = 0; k < 8; k++) {
+      oldDot[k] = newDot[k] = -1;
+      for (unsigned i = base[k]; i < base[k + 1]; i++) {
+        unsigned a = channels(sent[i]), b = channels(pixels[i]);
+        stage[i] = a <= b ? sent[i] : pixels[i];
+        if (a && b) shared[k] = true;
+        if (a && !b && oldDot[k] < 0) oldDot[k] = i;
+        if (b && !a && newDot[k] < 0) newDot[k] = i;
+      }
+      if (oldDot[k] >= 0) stage[oldDot[k]] = sent[oldDot[k]];
+      if (newDot[k] >= 0) stage[newDot[k]] = pixels[newDot[k]];
+    }
+    if (!handoffFits()) {
+      // A clipped handoff colour still uses an actual component at its
+      // original duty. Prioritise chains which have no persistent lamp.
+      for (int i : oldDot)
+        if (i >= 0) stage[i] = {};
+      for (int i : newDot)
+        if (i >= 0) stage[i] = {};
+      for (int priority = 0; priority <= 1; priority++)
+        for (int k = 0; k < 8; k++) {
+          int a = oldDot[k], b = newDot[k];
+          if (shared[k] != priority || (a < 0 && b < 0)) continue;
+          if (a >= 0) stage[a] = strongest(sent[a]);
+          if (b >= 0) stage[b] = strongest(pixels[b]);
+          if (!handoffFits()) {
+            if (a >= 0) stage[a] = {};
+            if (b >= 0) stage[b] = {};
+            oldDot[k] = newDot[k] = -1;
+          }
+        }
+    }
+    // Stage 1 leaves outgoing anchors. Stage 2 adds incoming anchors, then
+    // stage 3 retires outgoing anchors before filling the whole target.
+    for (int k = 0; k < 8; k++)
+      if (newDot[k] >= 0) {
+        incoming[k] = stage[newDot[k]];
+        stage[newDot[k]] = {};
+      }
+    if (!sendChanges(cycle, Transfer::Retire, written))
+      return false;
+    for (int k = 0; k < 8; k++)
+      if (newDot[k] >= 0) stage[newDot[k]] = incoming[k];
+    if (!sendChanges(cycle, Transfer::Make, written))
+      return false;
+    delayMicroseconds(420);
+    for (int i : oldDot)
+      if (i >= 0) stage[i] = {};
+    if (!sendChanges(cycle, Transfer::Retire, written))
+      return false;
+  }
+  // Finish changing chains first, then refresh the remaining lanes once.
+  // Refreshing supplies a bounded recovery path for a missed physical latch.
+  if (!safeWith(pixels))
+    return false;
+  for (int k = 0; k < 8; k++)
+    if (memcmp(sent + base[k], pixels + base[k], R07_LED_COUNTS[k] * sizeof(RGB))) {
+      if (!writeChain(k, cycle, Transfer::Replace, pixels))
+        return false;
+      written |= 1u << k;
+    }
+  for (int k = 0; k < 8; k++)
+    if (!(written & (1u << k)) && !writeChain(k, cycle, Transfer::Replace, pixels))
+      return false;
+  return true;
 }
 
 bool fresh(const wire::Frame &f, const UiState &ui, uint32_t now) {
   return f.total && f.sel.equal(ui.picker.chosen) &&
-         f.quarter == ui.picker.quarter &&
+         f.quarter == ui.picker.quarter && f.event == ui.picker.event &&
          uint32_t(now - f.received) < frameLife;
 }
 bool drawLEDs(const UiState &ui, const wire::Frame &f, bool valid) {
@@ -220,13 +414,14 @@ void txTask(void *) {
     return;
   }
   uint32_t lastUi = 0, lastRx = 0;
-  bool wasValid = false;
+  bool wasValid = false, showingMap = false;
   for (;;) {
     delay(3);
     xQueuePeek(powerQ, &p, 0);
     if (p.black && p.cycle != fb.complete) {
-      if (sendAll(true, p.cycle)) {
+      if (startupBlack(p.cycle)) {
         fb.complete = p.cycle;
+        showingMap = false;
         lastUi = 0;
       } else
         fb.failed = true;
@@ -238,17 +433,24 @@ void txTask(void *) {
     xQueuePeek(uiQ, &ui, 0);
     xQueuePeek(frames, &f, 0);
     bool valid = fresh(f, ui, millis());
-    uint32_t rx = ui.picker.step == ui::Board && ui.probe < 0 ? f.received : 0;
+    bool map = ui.picker.step == ui::Board && ui.probe < 0;
+    // A changed preview request does not erase the prior scene while it is
+    // in flight. Keep the original 16 s expiry tied to the displayed packet.
+    if (map && showingMap && !valid && uint32_t(millis() - lastRx) < frameLife)
+      continue;
+    uint32_t rx = map ? f.received : 0;
     if (ui.stamp == lastUi && rx == lastRx && valid == wasValid)
       continue;
     lastUi = ui.stamp;
     lastRx = rx;
     wasValid = valid;
+    showingMap = map && valid;
     bool ok = drawLEDs(ui, f, valid);
-    // Removing the previous frame first also bounds the mixed pattern during a
-    // serial update.
-    if (!sendAll(true, p.cycle) || !ok || !sendAll(false, p.cycle)) {
+    if (!ok || !sendTransition(p.cycle)) {
       fb.failed = true;
+      xQueueOverwrite(feedbackQ, &fb);
+    } else if (valid && map && fb.ticket != ui.ticket) {
+      fb.ticket = ui.ticket;
       xQueueOverwrite(feedbackQ, &fb);
     }
   }
@@ -333,7 +535,6 @@ void networkTask(void *) {
   WiFi.begin(SSID_NAME, WIFI_SECRET);
   static wire::Frame incoming;
   static char bytes[6101];
-  unsigned page = 0;
   UiState ui;
   for (;;) {
     if (WiFi.status() != WL_CONNECTED) {
@@ -343,13 +544,23 @@ void networkTask(void *) {
     xQueuePeek(uiQ, &ui, 0);
     auto s = ui.picker.chosen;
     int quarter = ui.picker.quarter;
-    char arg[24] = {};
+    int32_t event = ui.picker.event;
+    char arg[48] = {};
     if (quarter >= 0)
-      snprintf(arg, sizeof(arg), "&quarter=%d", quarter);
+      snprintf(arg, sizeof(arg), "&quarter=%d&event=%ld&step=%d", quarter,
+               (long)event, ui::Picker::stepSeconds);
     char url[256];
-    snprintf(url, sizeof(url),
-             "%s/frame?line=%s&station=%s&platform=%s&page=%u%s", SERVER_URL,
-             s.route().code, s.stop().code, s.pf(), page, arg);
+    int size = snprintf(url, sizeof(url),
+             "%s/frame?line=%s&station=%s&platform=%s&page=0%s", SERVER_URL,
+             s.route().code, s.stop().code, s.pf(), arg);
+    if (size < 0 || size >= int(sizeof(url))) {
+      delay(1000);
+      continue;
+    }
+    auto current = [&]() {
+      return xQueuePeek(uiQ, &ui, 0) && s.equal(ui.picker.chosen) &&
+             quarter == ui.picker.quarter && event == ui.picker.event;
+    };
     WiFiClient client;
     HTTPClient http;
     http.setTimeout(3000);
@@ -362,25 +573,20 @@ void networkTask(void *) {
       if (rc == 200 && n > 0 && n <= 6100 &&
           http.getStream().readBytes(bytes, n) == size_t(n)) {
         bytes[n] = 0;
-        if (wire::parse(bytes, n, s, incoming, quarter)) {
+        if (wire::parse(bytes, n, s, incoming, quarter, event) && current()) {
           incoming.received = millis();
           xQueueOverwrite(frames, &incoming);
-          page = incoming.page % incoming.total;
         }
       }
       http.end();
     }
-    for (int i = 0; i < 35; i++) {
-      delay(100);
-      xQueuePeek(uiQ, &ui, 0);
-      if (!s.equal(ui.picker.chosen) || quarter != ui.picker.quarter) {
-        page = 0;
-        break;
-      }
-    }
+    for (int i = 0; i < 140 && current(); i++)
+      delay(25);
   }
 }
 void announce() {
+  if (uiNow.picker.quarter < 0)
+    preview.clear();
   uiNow.stamp++;
   xQueueOverwrite(uiQ, &uiNow);
   auto s = uiNow.picker.visible();
@@ -424,7 +630,6 @@ void setup() {
   xTaskCreatePinnedToCore(networkTask, "DTP", 10240, nullptr, 2, nullptr, 0);
 }
 void loop() {
-  static ui::Quadrature rotary;
   static ui::Button push, minus, plus, mode;
   static uint32_t touched = 0, rendered = 0, last = 0, prevRx = 0;
   static bool wasFresh = false;
@@ -432,9 +637,8 @@ void loop() {
   static const char *before = "";
   uint32_t now = millis();
   auto &m = uiNow.picker;
-  int turn = rotary.read(digitalRead(ENC_A_PIN) * 2 + digitalRead(ENC_B_PIN),
-                         ENCODER_COUNTS) *
-             ENCODER_SIGN;
+  sampleDial();
+  int turn = sampled.count ? sampled.pop() : 0;
   int key = push.event(!digitalRead(ENC_PUSH_PIN), now);
   int bright = (plus.event(!digitalRead(UP), now) == 1) -
                (minus.event(!digitalRead(DOWN), now) == 1);
@@ -479,6 +683,11 @@ void loop() {
     announce();
     key = turn = 0;
   }
+  if (turn && m.quarter >= 0) {
+    touched = now;
+    preview.push(turn);
+    turn = 0;
+  }
   if (turn || key || bright) {
     touched = now;
     if (turn)
@@ -500,15 +709,27 @@ void loop() {
     uiNow.probe = -1;
     announce();
   }
+  if (m.quarter >= 0 && !preview.waiting && preview.count) {
+    int32_t previous = m.event;
+    m.rotate(preview.pop());
+    if (previous != m.event) {
+      ++uiNow.ticket;
+      preview.waiting = true;
+      announce();
+    }
+  }
   if (now - last >= 50) {
     last = now;
     xQueuePeek(powerQ, &power, 0);
     xQueuePeek(frames, &view, 0);
-    bool valid = fresh(view, uiNow, now);
+    // A packet can arrive after the loop timestamp, before the queue read.
+    // Sample time after the peek so unsigned age cannot wrap on a new frame.
+    bool valid = fresh(view, uiNow, millis());
     digitalWrite(10, WiFi.status() == WL_CONNECTED);
     digitalWrite(11, valid);
     const char *label = power.fault        ? "FAULT"
                         : !BENCH_QUALIFIED ? "LOCK"
+                        : preview.count == PreviewBuffer::capacity ? "FULL"
                         : power.running    ? "ON"
                                            : "OFF";
     if (rendered != uiNow.stamp || prevRx != view.received ||
@@ -547,6 +768,15 @@ void loop() {
       prevRx = view.received;
       wasFresh = valid;
       before = label;
+    }
+    // Never skip straight to the last detent on a slow response. A pending
+    // event is complete only after a matching render and, when enabled,
+    // all of its LED writes. With rails off the OLED alone can progress.
+    if (valid && preview.waiting && rendered == uiNow.stamp) {
+      Feedback done{};
+      if (!power.running || (xQueuePeek(feedbackQ, &done, 0) &&
+                             !done.failed && done.ticket == uiNow.ticket))
+        preview.waiting = false;
     }
   }
   delay(1);

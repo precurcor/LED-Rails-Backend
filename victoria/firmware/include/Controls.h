@@ -36,20 +36,32 @@ struct Selection {
 };
 struct Picker {
   Step step = Board;
+  // The wire parameter "quarter" identifies a minute-of-day anchor.
+  // "event" counts signed 10-second detents from this fixed anchor.
+  static constexpr int stepSeconds = 10;
+  static constexpr int32_t eventLimit = 2000000;
   int16_t quarter = -1;
+  int32_t event = 0;
+  static int previewSeconds(int anchor, int32_t turns) {
+    constexpr int day = 24 * 60 * 60;
+    // Reduce first so even a large negative offset wraps within the same day.
+    int t = anchor * 60 + int(turns % (day / stepSeconds)) * stepSeconds;
+    return (t + day) % day;
+  }
   static int fromClock(const char *c) {
     if (!c || !c[0] || !c[1] || c[2] != ':' || !c[3] || !c[4])
-      return 34;
+      return 510;
     for (int j = 0; j < 5; j++)
       if (j != 2 && (c[j] < '0' || c[j] > '9'))
-        return 34;
+        return 510;
     int h = 10 * (c[0] - '0') + c[1] - '0', m = 10 * (c[3] - '0') + c[4] - '0';
-    return h < 24 && m < 60 ? 4 * h + m / 15 : 34;
+    return h < 24 && m < 60 ? 60 * h + m : 510;
   }
   void hold(const char *clock) {
-    if (step == Board && quarter < 0)
+    if (step == Board && quarter < 0) {
       quarter = fromClock(clock);
-    else
+      event = 0;
+    } else
       cancel();
   }
   Selection chosen = {0, uint8_t(maps::routes[0].n - 1), 0}, cursor{};
@@ -57,6 +69,7 @@ struct Picker {
   void cancel() {
     step = Board;
     quarter = -1;
+    event = 0;
   }
   bool press() {
     if (quarter >= 0) {
@@ -85,10 +98,12 @@ struct Picker {
     }
     return false;
   }
-  static uint8_t cycle(int a, int d, int n) { return ((a + d) % n + n) % n; }
+  static uint16_t cycle(int a, int d, int n) { return ((a + d) % n + n) % n; }
   void rotate(int delta) {
     if (quarter >= 0) {
-      quarter = cycle(quarter, delta, 96);
+      int64_t next = int64_t(event) + delta;
+      event = next > eventLimit ? eventLimit
+              : next < -eventLimit ? -eventLimit : int32_t(next);
       return;
     }
     if (step == Line) {
@@ -106,7 +121,7 @@ struct Picker {
 };
 struct Quadrature {
   int previous = -1, ticks = 0;
-  int read(int ab, int perClick = 4) {
+  int read(int ab, int perClick = 2) {
     static const int8_t moves[] = {0, 1, -1, 0,  -1, 0,  0, 1,
                                    1, 0, 0,  -1, 0,  -1, 1, 0};
     if (previous < 0 || (ab ^ previous) == 3)

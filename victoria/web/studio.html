@@ -65,6 +65,16 @@
                 ><button id="live" aria-pressed="false">Live API</button>
               </div>
             </div>
+            <div id="strategyPanel" hidden>
+              <label for="strategy">Position source</label>
+              <select id="strategy" aria-describedby="strategyHint">
+                <option value="combined">GPS + trip updates</option>
+                <option value="positions">Vehicle positions (GPS)</option>
+                <option value="updates">Trip updates</option>
+              </select>
+              <div id="strategyHint"></div>
+              <div id="sourceCounts" role="status"></div>
+            </div>
             <div id="sourceNote" role="status"></div>
             <details id="feedDetails" hidden>
               <summary id="healthTitle">Feed status</summary>
@@ -74,21 +84,21 @@
           </div>
           <div id="dayPanel" hidden>
             <div class="bar">
-              <span class="eyebrow">Timetable · 15 min steps</span
+              <span class="eyebrow" id="dayTitle">Timetable · 10 s steps</span
               ><output for="dayRange" id="slotLabel"></output>
             </div>
             <input
               type="range"
               id="dayRange"
               min="0"
-              max="95"
+              max="1439"
               step="1"
-              value="34"
-              aria-label="Time of day"
+              value="510"
+              aria-label="Seek to a local minute"
             />
             <div class="bar">
               <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span
-              ><span>23:45</span>
+              ><span id="dayLimit">23:59</span>
             </div>
           </div>
           <div id="oledPanel">
@@ -311,7 +321,7 @@
       </p>
       <div id="keyEntry">
         <p>
-          Use one Transport Victoria subscription key for both networks. This computer keeps it in
+          Use the API key under Subscription Keys for both networks. This computer keeps it in
           memory until you choose Timetable or stop the server.
         </p>
         <label

@@ -34,8 +34,54 @@ struct Screen {
       }
     }
   }
+  // Three columns plus one space. Used only for unusually long fields.
+  // Column masks use bit 0 for the top pixel, as in the main font.
+  void narrow(int x, int y, const char *s, int c, int edge, int sy = 1) {
+    static constexpr uint8_t font[][3] = {
+      {0,0,0}, {0,95,0}, {3,0,3}, {31,10,31}, // 32..35
+      {12,111,54}, {81,8,69}, {58,69,122}, {0,3,0}, // 36..39
+      {28,34,65}, {65,34,28}, {42,28,42}, {8,28,8}, // 40..43
+      {64,32,0}, {8,8,8}, {0,96,0}, {112,8,7}, // 44..47
+      {127,65,127}, {66,127,64}, {121,73,79}, {65,73,127}, // 48..51
+      {15,8,127}, {79,73,121}, {127,73,121}, {1,113,15}, // 52..55
+      {127,73,127}, {79,73,127}, {0,36,0}, {64,36,0}, // 56..59
+      {8,20,34}, {20,20,20}, {34,20,8}, {2,89,6}, // 60..63
+      {62,73,94}, {126,9,126}, {127,73,54}, {62,65,65}, // 64..67
+      {127,65,62}, {127,73,65}, {127,9,1}, {62,65,121}, // 68..71
+      {127,8,127}, {65,127,65}, {32,64,63}, {127,8,119}, // 72..75
+      {127,64,64}, {127,6,127}, {127,28,127}, {62,65,62}, // 76..79
+      {127,9,6}, {62,33,126}, {127,9,118}, {70,73,49}, // 80..83
+      {1,127,1}, {127,64,127}, {63,64,63}, {127,48,127}, // 84..87
+      {119,8,119}, {7,120,7}, {113,73,71}, {127,65,0}, // 88..91
+      {7,8,112}, {0,65,127}, {2,1,2}, {64,64,64}, // 92..95
+    };
+    for (; *s && x + 3 <= edge; s++, x += 4) {
+      uint8_t ch = uint8_t(*s);
+      if (ch >= 'a' && ch <= 'z')
+        ch -= 32;
+      if (ch < 32 || ch > 95)
+        ch = '?';
+      for (int a = 0; a < 3; a++)
+        for (int b = 0; b < 7; b++)
+          if (font[ch - 32][a] & (1 << b))
+            box(x + a, y + b * sy, 1, sy, c);
+    }
+  }
+  // The last glyph needs no trailing gap. All right edges are exclusive.
+  static bool fits(const char *s, int edge, int sx = 1) {
+    return 2 + int(strlen(s)) * 6 * sx - sx <= edge;
+  }
+  void line(const char *s, int y, int edge = 256, int c = 15, int sy = 1) {
+    if (fits(s, edge))
+      text(2, y, s, 1, sy, c, edge);
+    else
+      narrow(2, y, s, c, edge, sy);
+  }
   void title(const char *s, int y, int room = 252) {
-    text(2, y, s, strlen(s) * 12 <= size_t(room) ? 2 : 1, 2, 15, room);
+    if (fits(s, room, 2))
+      text(2, y, s, 2, 2, 15, room);
+    else
+      line(s, y, room, 15, 2);
   }
   void render(const ui::Picker &menu, const wire::Frame *f, const char *power) {
     memset(buf, 0, sizeof(buf));
@@ -55,10 +101,10 @@ struct Screen {
         snprintf(buf1, sizeof(buf1), "%s%s",
                  c.p ? "PLATFORM " : "ALL PLATFORMS", c.pf());
         title(buf1, 17);
-        text(2, 37, st.name);
+        line(st.name, 37);
       } else if (menu.step == ui::Station) {
         title(st.name, 17);
-        text(2, 37, route.name);
+        line(route.name, 37);
       } else {
         title(route.name, 17);
         snprintf(buf1, sizeof(buf1), "%u / %u    %u STOPS", c.l + 1,
@@ -77,17 +123,17 @@ struct Screen {
     }
     snprintf(buf1, sizeof(buf1), "%s  %s%s", st.name, c.p ? "P" : "ALL",
              c.pf());
-    text(2, 2, buf1, 1, 1, 0, 181);
+    line(buf1, 2, 181, 0);
     if (menu.quarter >= 0) {
-      const int q = menu.quarter;
-      char when[6];
-      snprintf(when, sizeof(when), "%02d:%02d", q / 4, 15 * (q % 4));
+      char time[9] = "--:--:--";
+      if (f)
+        f->previewClock(time);
       text(185, 2, "DAY", 1, 1, 0);
-      text(223, 2, when, 1, 1, 0);
+      text(206, 2, time, 1, 1, 0);
       if (!f) {
         title("TIMETABLE", 17);
         text(2, 39, "WAITING FOR SERVER");
-        text(2, 54, "TURN 15 MIN / PRESS TO EXIT");
+        text(2, 54, "TURN 10 S / PRESS TO EXIT");
         text(217, 54, power);
         return;
       }
@@ -102,18 +148,22 @@ struct Screen {
     if (menu.quarter < 0)
       text(223, 2, f ? f->clock : "--:--", 1, 1, 0);
     if (!f || !f->rows) {
+      const bool unavailable =
+          f && menu.quarter >= 0 && !strcmp(f->source, "EXPIRED");
       title(!f                              ? "OFFLINE"
+            : unavailable                   ? "TIME UNAVAILABLE"
             : !strcmp(f->source, "EXPIRED") ? "UPDATE TIMETABLE"
             : !c.scheduled()                ? "NO PLATFORM TIMES"
                                             : "NO DEPARTURES",
             17);
       text(2, 39,
            !f               ? "WAITING FOR SERVER"
+           : unavailable    ? "CHECK TIMETABLE DATE OR CLOCK CHANGE"
            : !c.scheduled() ? "TRY ALL PLATFORMS"
                             : "NEXT 8 HOURS",
            1, 1, 12);
       text(2, 54,
-           menu.quarter >= 0 ? "TURN 15 MIN / PRESS TO EXIT"
+           menu.quarter >= 0 ? "TURN 10 S / PRESS TO EXIT"
                              : "PRESS TO SELECT");
       text(217, 54, power);
       return;
@@ -122,29 +172,48 @@ struct Screen {
     char name[32];
     strcpy(name, first.dest);
     char *via = strstr(name, " via ");
-    if (via) {
+    if (via && via != name && via[5]) {
       *via = 0;
       via += 5;
+    } else {
+      via = nullptr;
     }
     title(name, 15, 188);
     snprintf(buf1, sizeof(buf1), "%3d M", first.mins);
     text(193, 15, first.mins ? buf1 : "  DUE", 2, 2);
-    snprintf(buf1, sizeof(buf1), "%s %s P%s  %s %s", first.time,
-             first.live ? "LIVE" : "TT", first.platform, via ? "VIA" : "NEXT",
-             via ? via : first.via);
-    text(2, 33, buf1, 1, 1, 12, 215);
-    text(219, 33, power, 1, 1, 12);
+    // Keep normal labels on short rows. Reduce layout space first, then use
+    // the L/T key from the other departures. Longest packet needs at most 53 cells
+    // (5 + 1 + 1 + 1 + 8 + 1 + 4 + 1 + 31), or 211 px at narrow width.
+    const char *kind = via ? "VIA" : "NEXT";
+    const char *where = via ? via : first.via;
+    const char *status = first.live ? "LIVE" : "TT";
+    snprintf(buf1, sizeof(buf1), "%s %s P%s  %s %s", first.time, status,
+             first.platform, kind, where);
+    if (!fits(buf1, 217))
+      snprintf(buf1, sizeof(buf1), "%s %s P%s %s %s", first.time, status,
+               first.platform, kind, where);
+    if (!fits(buf1, 217))
+      snprintf(buf1, sizeof(buf1), "%s %s P%s %s %s", first.time,
+               first.live ? "L" : "T", first.platform, kind, where);
+    if (!via && !fits(buf1, 217))
+      snprintf(buf1, sizeof(buf1), "%s %s P%s NXT %s", first.time,
+               first.live ? "L" : "T", first.platform, where);
+    line(buf1, 33, 217, 12);
+    // Right-align with the time columns. FAULT is the longest label and
+    // still leaves seven dark columns after a 36-character departure row.
+    text(254 - 6 * int(strlen(power)), 33, power, 1, 1, 12);
     box(0, 42, 256, 1, 6);
     for (int i = 1; i < f->rows; i++) {
       const auto &r = f->dep[i];
+      // Preserve non-loop routing details. Only the literal City Loop suffix
+      // has a short form. A 31-character destination plus prefix fits 48 cells.
       strcpy(name, r.dest);
-      char *suffix = strstr(name, " via ");
-      if (suffix)
-        *suffix = 0;
-      snprintf(buf1, sizeof(buf1), "%s %s P%s %s%s", r.time, r.live ? "L" : "T",
-               r.platform, name,
-               strstr(r.dest, "via City Loop") ? " (CL)" : "");
-      text(2, i == 1 ? 45 : 55, buf1, 1, 1, 15, 217);
+      char *suffix = strstr(name, " via City Loop");
+      if (suffix && !strcmp(suffix, " via City Loop"))
+        strcpy(suffix, " (CL)");
+      snprintf(buf1, sizeof(buf1), "%s %s P%s %s", r.time, r.live ? "L" : "T",
+               r.platform, name);
+      line(buf1, i == 1 ? 45 : 55, 217);
       snprintf(buf1, sizeof(buf1), "%3d M", r.mins);
       text(223, i == 1 ? 45 : 55, buf1);
     }

@@ -1,4 +1,18 @@
-# Studio 5 verification · R10 · 13 December 2026
+# Studio 5 verification · R10.4 hardware · 14 December 2026
+
+The R10.2 software pair retains the R10 LED addressing and GPIO assignments. The tests below ran offline using the supplied December timetable.
+
+| Check | R10.2 software result |
+|---|---|
+| Regeneration | All 2,565 LED links checked. Studio reproduced byte for byte. All 14 controller project files matched the firmware checkout. |
+| Regression | All 36 Python tests and 3,390 sampled Node route options passed. |
+| Ten-second replay | 8,640 scenes matched on 14 December 2026. Peaks were 241 trains, 233 lit positions and a 3,404-byte message for Lilydale with all platforms selected. |
+| Power limiting | The guard hid up to 12 positions in 206 scenes and reduced colours for up to 196 positions in 6,353 scenes. |
+| Native C++ tests | Six current frames matched the firmware examples. The controller rejected four legacy packets. Power, thermal and bank guard checks passed. |
+
+These host checks do not establish target boot, actual current, LED signal integrity or OLED operation.
+
+## Original R10 results · 13 December 2026
 
 | Check | Result on the pinned data |
 |---|---|
@@ -27,7 +41,7 @@ python -m unittest discover -s tests -v
 node tests/paths.cjs
 python tools/fixtures.py
 c++ -std=c++17 -Ifirmware/include tests/controller.cpp -o tests/generated/check
-tests/generated/check tests/generated/frame*.txt tests/generated/day*.txt
+tests/generated/check tests/generated/*.txt
 c++ -std=c++17 -Ifirmware/include tests/GuardTests.cpp -o tests/generated/frames
 tests/generated/frames
 c++ -std=c++17 -Ifirmware/include tests/ThermalTests.cpp -o tests/generated/thermal

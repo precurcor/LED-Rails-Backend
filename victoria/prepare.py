@@ -120,6 +120,7 @@ def snapshot(net):
         clock=at.strftime("%H:%M"),
         departures=out,
         pages=overview["pages"],
+        visibility=overview["visibility"],
         rides=rides,
         numbered=numbered,
         count=len(overview["trains"]),

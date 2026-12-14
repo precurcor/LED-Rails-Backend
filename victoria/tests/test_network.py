@@ -5,6 +5,7 @@ from pathlib import Path
 from google.transit import gtfs_realtime_pb2 as rt
 
 ROOT = Path(__file__).resolve().parents[1]
+
 sys.path.insert(0, str(ROOT))
 from network import Network, BUDGET, validate, default_edits
 from rail import MEL, Engine, Feeds, decode, service_dates, event_for, KINDS, STALE
@@ -149,20 +150,27 @@ class TestR10(unittest.TestCase):
 
     def test_synthetic_vehicle_feeds_and_expiry(self):
         m = sample()
-        v = vehicle(m, "aus:vic:vic-02-BEG:", self.graph.st["BEG"]["geo"])
-        v.stop_id = "11120"
+        v = vehicle(m, "aus:vic:vic-02-BEG:", self.graph.st["FSS"]["geo"], "02-BEG--79-T5-3013")
+        v.stop_id = "11213"
         v.current_status = 1
         vehicle(m, "aus:vic:vic-02-BEG:", (-36, 145), "outlier")
         vehicle(m, "aus:vic:vic-02-BEG:", self.graph.st["BEG"]["geo"], "old").timestamp = NOW - 900
         reg = sample()
-        vehicle(reg, "aus:vic:vic-01-MBY:", self.graph.st["MYB"]["geo"], "reg")
+        w = vehicle(reg, "aus:vic:vic-01-GEL:", self.graph.st["SSS"]["geo"], "01-GEL--6-T0-8723")
+        w.stop_id = "20043"
+        w.current_status = 1
         feeds = Feeds()
         for mode, msg in [(1, reg), (2, m)]:
             feeds.cache[mode, KINDS[0]] = decode(msg.SerializeToString(), KINDS[0], NOW)
         engine = Engine(self.graph, feeds)
         live = engine.state("BEG", "BEG", "", AT)
         self.assertEqual(live["rejected"], 1)
-        self.assertEqual(sorted(live["trains"]), [[425, "BEG", "GPS"], [1243, "MBY", "GPS"]])
+        self.assertEqual(sorted(t for t in live["trains"] if t[2] == "GPS"),
+                         [[2435, "GEL", "GPS"], [2508, "BEG", "GPS"]])
+        scheduled = self.engine.state("BEG", "BEG", "", AT)
+        self.assertEqual({t["trip"] for t in live["trace"]}, {t["trip"] for t in scheduled["trace"]})
+        self.assertEqual(len(live["trains"]), len(scheduled["trains"]))
+        self.assertEqual(set(live["sources"].values()), {"MIXED"})
         self.assertEqual(feeds.snapshot(NOW + STALE + 1), {})
         self.assertRaises(ValueError, decode, m.SerializeToString(), KINDS[0], NOW + STALE + 1)
         self.assertEqual(
@@ -251,6 +259,7 @@ class TestR10(unittest.TestCase):
         http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         http.engine = self.engine
         http.secret = b""
+        http.fixed_at = AT
         thread = threading.Thread(target=http.serve_forever, daemon=True)
         thread.start()
         url = "http://127.0.0.1:%d" % http.server_port
@@ -263,16 +272,33 @@ class TestR10(unittest.TestCase):
             self.assertEqual(json.loads(read("/api/health"))["catalog"], self.n["catalog"])
             self.assertEqual(json.loads(read("/api/state?line=BEG&station=BEG"))["station"], "BEG")
             self.assertTrue(read("/frame").startswith(b"V1|"))
-            replay = json.loads(read("/api/state?quarter=95"))
-            self.assertEqual(replay["quarter"], 95)
-            self.assertEqual(replay["clock"], "23:45")
-            self.assertIn(read("/frame?quarter=0").split(b"|")[6], [b"Q0", b"X0"])
+            replay = json.loads(read("/api/state?quarter=1439"))
+            self.assertEqual(replay["quarter"], 1439)
+            self.assertEqual(replay["clock"], "23:59")
+            self.assertEqual(read("/frame?quarter=0").split(b"|")[6], b"Q0@0T")
+            for anchor, turns, expected in ((0, -1, "23:59:50"), (510, 1, "08:30:10"),
+                                            (1439, 6, "00:00:00")):
+                query = f"?quarter={anchor}&event={turns}&step=10"
+                replay = json.loads(read("/api/state" + query))
+                self.assertEqual(replay["eventTime"], expected)
+                self.assertEqual(replay["eventIndex"], (anchor*6 + turns) % 8640)
+                self.assertEqual(replay["strategy"], "timetable")
+                self.assertIn(f"|{expected[:5]}|Q{anchor}@{turns}T|".encode(), read("/frame"+query))
             for s in [
                 "/api/state?station=MYB",
                 "/frame?platform=99",
                 "/frame?page=x",
+                "/frame?page=1",
+                "/frame?event=1",
+                "/frame?event=1&step=10",
+                "/frame?quarter=480&event=1",
+                "/frame?quarter=480&event=1&step=60",
+                "/frame?quarter=480&event=1&step=10.0",
+                "/frame?quarter=480&event=2000001&step=10",
+                "/frame?quarter=480&event=-2000001&step=10",
+                "/frame?strategy=unknown",
                 "/frame?quarter=-1",
-                "/api/state?quarter=96",
+                "/api/state?quarter=1440",
                 "/api/state?quarter=8.5",
                 "/frame?quarter=",
                 "/data/network.json",

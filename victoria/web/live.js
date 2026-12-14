@@ -11,12 +11,55 @@ function showAlerts() {
   $('alerts').hidden = quarter >= 0 || mode !== 'live' || !items.length;
   txt('alerts', items.join(' · '));
 }
+// Selection is local to this window. Health reports every subscribed feed,
+// while these counts describe only the trips used to draw the current scene.
+const strategyHints = {
+  combined: 'Use matched GPS first, then trip updates, then the timetable.',
+  positions: 'Use matched GPS and the timetable. Ignore trip updates.',
+  updates: 'Estimate progress from updated stop times and the timetable. Ignore GPS.',
+};
+function sourceCounts(data) {
+  const stats = Object.values(data?.matching || {});
+  const total = (k) => stats.reduce((n, v) => n + (v[k] || 0), 0);
+  return {
+    gps: total('gps') + total('heldGPS'),
+    updates: total('adjusted'),
+    schedule: total('schedule'),
+    held: total('held'),
+    rejected: total('rejected'),
+  };
+}
+function sourceSummary(data) {
+  const { gps, updates, schedule } = sourceCounts(data);
+  if (gps && updates) return 'GPS + trip updates';
+  if (gps) return schedule ? 'GPS + timetable' : 'GPS positions';
+  if (updates) return schedule ? 'Updates + timetable' : 'Trip updates';
+  return 'Timetable estimates';
+}
+function renderSourceCounts() {
+  const selected = $('strategy').value;
+  txt('strategyHint', strategyHints[selected]);
+  if (mode !== 'live' || quarter >= 0 || !state || state.strategy !== selected) {
+    txt('sourceCounts', '');
+    return;
+  }
+  const { gps, updates, schedule, held, rejected } = sourceCounts(state);
+  const labels = [];
+  if (selected !== 'updates') labels.push(gps + ' GPS');
+  if (selected !== 'positions') labels.push(updates + ' updated');
+  labels.push(schedule + ' scheduled');
+  if (held) labels.push(held + ' held');
+  if (rejected) labels.push(rejected + ' rejected');
+  txt('sourceCounts', labels.join(' · '));
+}
 function renderFeeds(h) {
   mode = h.mode;
   const live = mode === 'live';
   active('live', live);
   active('timetable', !live);
   $('feedDetails').hidden = !live;
+  $('strategyPanel').hidden = !live;
+  renderSourceCounts();
   if (!live) {
     txt(
       'sourceNote',
@@ -30,20 +73,17 @@ function renderFeeds(h) {
   }
   const feeds = h.feeds,
     ok = feeds.filter((f) => f.status === 'ok').length,
-    waiting = feeds.some((f) => f.status === 'waiting'),
-    auth = feeds.some((f) => ['401', '403'].includes(f.status));
+    waiting = h.pending || feeds.some((f) => f.status === 'waiting'),
+    denied = feeds.filter((f) => ['401', '403', '407'].includes(String(f.status))).length,
+    retry = h.keyConfigured && h.wait && !h.pending ? ' Next check in ' + h.wait + ' s.' : '';
   txt('healthTitle', ok + ' of ' + feeds.length + ' feeds current · details');
-  txt(
-    'sourceNote',
-    auth
-      ? 'Key rejected on one or more feeds. Check the subscription.'
-      : waiting
-        ? 'Checking Transport Victoria…' +
-          (!h.pending && h.wait ? ' Next check in ' + h.wait + ' s.' : '')
-        : ok === feeds.length
-          ? 'Live feeds connected. Unmatched data may use estimates.'
-          : 'Some feeds are unavailable. Check feed details below.',
-  );
+  let note = 'Connected to Transport Victoria.';
+  if (waiting) note = 'Checking Transport Victoria…' + retry;
+  else if (denied === feeds.length && denied) {
+    note = 'Access denied on all feeds. Check the details below.' + retry;
+  } else if (denied) note = 'Access denied on some feeds. See details below.' + retry;
+  else if (ok < feeds.length) note = 'Some feeds are unavailable. See details below.' + retry;
+  txt('sourceNote', note);
   $('feedRows').replaceChildren(
     ...feeds.map((f) => {
       const row = document.createElement('div'),
@@ -57,16 +97,25 @@ function renderFeeds(h) {
           'trip-updates': 'trip updates',
           'service-alerts': 'alerts',
         }[f.kind];
-      value.textContent =
-        f.status === 'ok'
-          ? f.count + (f.count === 1 ? ' record · ' : ' records · ') + f.age + ' s old'
-          : f.status;
-      if (f.status !== 'ok') value.className = 'bad';
+      const parts = [];
+      if (f.status !== 'ok') {
+        value.className = 'bad';
+        parts.push(f.status, f.detail);
+        if (f.retryIn && !h.pending) parts.push('retry in ' + f.retryIn + ' s');
+      }
+      if (f.status === 'ok' || f.usable) {
+        parts.push(f.count + (f.count === 1 ? ' record' : ' records'));
+        if (f.held) parts.push(f.held + ' held');
+        parts.push(f.age + ' s old');
+      }
+      value.textContent = parts.filter(Boolean).join(' · ');
       row.append(label, value);
       return row;
     }),
   );
-  if (!waiting && ok < feeds.length) $('feedDetails').open = true;
+  const failed = !waiting && ok < feeds.length;
+  if (failed && !$('feedDetails').hasAttribute('data-warning')) $('feedDetails').open = true;
+  $('feedDetails').toggleAttribute('data-warning', failed);
   showAlerts();
 }
 async function refreshFeeds() {
@@ -141,11 +190,11 @@ async function changeSource(next) {
     const res = await request;
     if (!res.ok) throw Error();
     const h = await res.json();
-    state = null;
+    if (quarter < 0) state = null;
     renderFeeds(h);
     $('connect').close();
     $('feedDetails').open = next === 'live';
-    txt('connection', 'Refreshing');
+    if (quarter < 0) txt('connection', 'Refreshing');
     poll();
   } catch {
     txt(
@@ -164,6 +213,13 @@ function initialiseSource() {
   $('fileHelp').hidden = localStudio;
   $('keyEntry').hidden = !localStudio;
   if (!localStudio) txt('connectNow', 'Open local Studio');
+  $('strategy').onchange = () => {
+    if (!localStudio || mode !== 'live' || quarter >= 0) return;
+    // Keep the prior scene until the backend acknowledges this selection.
+    renderSourceCounts();
+    txt('connection', 'Refreshing');
+    poll();
+  };
   on('live', () => {
     txt('connectError', '');
     $('apiKey').value = '';

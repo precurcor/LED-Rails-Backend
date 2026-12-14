@@ -198,9 +198,7 @@ function draw() {
       : stage > 1
         ? selectedLights().map((i) => [i, routes[cur.line].rgb])
         : state
-          ? quarter >= 0
-            ? state.pages.flat()
-            : state.pages[page()]
+          ? state.pages[0]
           : exampleDots();
   for (const [i, c] of dots) {
     const [x, y] = point(i);
@@ -306,9 +304,39 @@ map.onpointermove = (e) => {
     map.title = address(hit);
   } else map.title = '';
 };
+// Three-column fallback glyphs from the controller's Pid.h. Prefer the
+// normal 5x7 alphabet and reduce spacing and labels before narrowing.
+const narrowGlyphs = [
+  [0,0,0], [0,95,0], [3,0,3], [31,10,31], [12,111,54], [81,8,69], [58,69,122], [0,3,0],
+  [28,34,65], [65,34,28], [42,28,42], [8,28,8], [64,32,0], [8,8,8], [0,96,0], [112,8,7],
+  [127,65,127], [66,127,64], [121,73,79], [65,73,127], [15,8,127], [79,73,121], [127,73,121], [1,113,15],
+  [127,73,127], [79,73,127], [0,36,0], [64,36,0], [8,20,34], [20,20,20], [34,20,8], [2,89,6],
+  [62,73,94], [126,9,126], [127,73,54], [62,65,65], [127,65,62], [127,73,65], [127,9,1], [62,65,121],
+  [127,8,127], [65,127,65], [32,64,63], [127,8,119], [127,64,64], [127,6,127], [127,28,127], [62,65,62],
+  [127,9,6], [62,33,126], [127,9,118], [70,73,49], [1,127,1], [127,64,127], [63,64,63], [127,48,127],
+  [119,8,119], [7,120,7], [113,73,71], [127,65,0], [7,8,112], [0,65,127], [2,1,2], [64,64,64],
+];
 function oledText(x, y, str, sx = 1, sy = 1, color = '#ebf9ff', max = 256) {
   pid.fillStyle = color;
-  for (let ch of str.toUpperCase()) {
+  str = str.toUpperCase();
+  if (x + str.length * 6 * sx - sx > max) sx = 1;
+  const narrow = x + str.length * 6 - 1 > max;
+  // Unknown future feed labels may exceed even the narrow row. Preserve
+  // the start and the distinguishing final words rather than cutting off.
+  if (narrow) {
+    const room = Math.floor((max - x + 1) / 4);
+    const cut = Math.floor((room - 3) / 2);
+    if (str.length > room) str = str.slice(0, cut) + '...' + str.slice(cut + 3 - room);
+  }
+  for (let ch of str) {
+    if (narrow) {
+      const cols = narrowGlyphs[ch.charCodeAt(0) - 32] || narrowGlyphs[31];
+      for (let col = 0; col < 3; col++)
+        for (let row = 0; row < 7; row++)
+          if (cols[col] & (1 << row)) pid.fillRect(x + col, y + row * sy, 1, sy);
+      x += 4;
+      continue;
+    }
     if (x + sx * 5 > max) break;
     const bits = font[ch] || font['?'];
     for (let col = 0; col < 5; col++) {
@@ -332,7 +360,7 @@ function display() {
   pid.fillRect(0, 0, 256, 11);
   const head = (s, end) => {
     t(2, 2, s, 1, 1, black, stage ? 180 : 181);
-    t(255 - end.length * 6, 2, end, 1, 1, black);
+    t(stage ? 255 - end.length * 6 : quarter >= 0 ? 206 : 223, 2, end, 1, 1, black);
   };
   const blurb = (s) => {
     txt('pidAlt', s);
@@ -383,19 +411,20 @@ function display() {
   const example = !served && quarter < 0,
     st = stations[a.station];
   if (quarter >= 0 && !state) {
-    head('DAY / TIMETABLE', hhmm(quarter * 15));
+    head('DAY / TIMETABLE', hhmm(quarter) + ':00');
     title(dayFailure ? 'SERVER OFFLINE' : 'LOADING');
     t(2, 54, 'PRESS TO EXIT');
-    blurb(dayFailure ? 'Check the local server.' : 'Loading this quarter-hour…');
+    blurb(dayFailure ? 'Check the local server.' : 'Loading timetable…');
     return;
   }
   const rows = example ? demo.departures[a.station]?.[a.platform] || [] : state?.departures || [];
   head(
     name(a.station) + '  ' + (a.platform ? 'P' + a.platform : 'ALL'),
-    example ? demo.clock : state?.clock || '--:--',
+    example ? demo.clock : state?.eventTime || state?.clock || '--:--',
   );
+  if (quarter >= 0) t(185, 2, 'DAY', 1, 1, black);
   if (!rows.length) {
-    const label =
+    const label = state?.dstGap ? 'DST CLOCK GAP' :
       served && !state
         ? 'OFFLINE'
         : state && !state.calendar
@@ -407,15 +436,15 @@ function display() {
     t(
       2,
       39,
-      label === 'OFFLINE'
+      state?.dstGap ? 'SKIPPED LOCAL HOUR' : label === 'OFFLINE'
         ? 'WAITING FOR SERVER'
         : label === 'NO PLATFORM TIMES'
           ? 'TRY ALL PLATFORMS'
           : 'NEXT 8 HOURS',
     );
-    t(2, 54, quarter >= 0 ? 'TURN 15 MIN / PRESS TO EXIT' : 'PRESS TO SELECT');
+    t(2, 54, quarter >= 0 ? 'TURN 10 S / PRESS TO EXIT' : 'PRESS TO SELECT');
     blurb(
-      label === 'OFFLINE'
+      state?.dstGap ? 'Daylight saving skips this hour in Melbourne.' : label === 'OFFLINE'
         ? 'No recent server response.'
         : label === 'NO PLATFORM TIMES'
           ? 'The timetable does not assign services here. Choose All platforms for station departures.'
@@ -437,22 +466,17 @@ function display() {
     parts = r.dest.split(' via ');
   title(parts[0], 188);
   const feed = state ? distinct(Object.values(state.sources)) : [];
-  t(188, 2, feed.length > 1 ? 'MIX' : feed[0] === 'GPS' ? 'GPS' : 'TT', 1, 1, black);
+  if (quarter < 0) t(188, 2, feed.length > 1 || feed[0] === 'MIXED'
+    ? 'MIX' : feed[0] === 'GPS' ? 'GPS' : 'TT', 1, 1, black);
   t(193, 15, r.minutes ? String(r.minutes).padStart(3) + ' M' : '  DUE', 2, 2);
-  t(
-    2,
-    33,
-    r.time +
-      ' ' +
-      (r.live ? 'LIVE' : 'TT') +
-      ' P' +
-      (r.platform || '-') +
-      (parts[1] ? '  VIA ' + parts[1] : '  NEXT ' + r.via),
-    1,
-    1,
-    '#c4dae9',
-    216,
-  );
+  const next = parts[1] ? 'VIA ' + parts.slice(1).join(' via ') : 'NEXT ' + r.via;
+  const prefix = r.time + ' ' + (r.live ? 'LIVE' : 'TT') + ' P' + (r.platform || '-');
+  const short = r.time + ' ' + (r.live ? 'L' : 'T') + ' P' + (r.platform || '-');
+  let row = prefix + '  ' + next;
+  if (row.length > 36) row = prefix + ' ' + next;
+  if (row.length > 36) row = short + ' ' + next;
+  if (row.length > 36 && !parts[1]) row = short + ' NXT ' + r.via;
+  t(2, 33, row, 1, 1, '#c4dae9', 217);
   t(219, 33, quarter >= 0 ? 'DAY' : example ? 'DEMO' : 'WEB');
   pid.fillStyle = '#6f8898';
   pid.fillRect(0, 42, 256, 1);
@@ -466,8 +490,7 @@ function display() {
         ' P' +
         (q.platform || '-') +
         ' ' +
-        q.dest.split(' via ')[0] +
-        (q.dest.includes('via City Loop') ? ' (CL)' : ''),
+        q.dest.replace(/ via City Loop$/, ' (CL)'),
       1,
       1,
       white,
@@ -477,18 +500,24 @@ function display() {
   });
   blurb(
     quarter >= 0
-      ? 'Scheduled departures · ' + state.day + ' at ' + state.clock
+      ? 'Scheduled departures · ' + state.day + ' at ' + state.eventTime
       : example
         ? 'Timetable replay · ' + demo.date + ' at ' + demo.clock
         : 'TT / T = timetable   ·   LIVE / L = updated time',
   );
 }
 if (!served) txt('connection', 'Timetable replay');
-function page() {
-  return Math.floor(Date.now() / 3500) % (state || demo).pages.length;
-}
 function exampleDots() {
-  return served ? [] : demo.pages[page()];
+  return served ? [] : demo.pages[0];
+}
+function powerSummary(scene) {
+  const hidden = scene.visibility?.hidden.length ?? scene.hiddenCount ?? 0,
+    reduced = scene.visibility?.reduced ?? scene.reducedCount ?? 0;
+  if (!hidden && !reduced) return '';
+  const effects = [];
+  if (hidden) effects.push(hidden + ' hidden');
+  if (reduced) effects.push(reduced + ' with reduced colour');
+  return ' · Power limit · ' + effects.join(' · ');
 }
 function describe() {
   if (edit) return;
@@ -519,17 +548,11 @@ function describe() {
   );
   txt('mapLabel', stage ? 'Selection · ' + stage + ' / 3' : 'R10 · Front view');
   txt('mapName', !stage ? 'Victorian network' : stage === 1 ? r : s);
-  let detail = state
-    ? state.trains.length +
-      ' trains · ' +
-      state.pages[page()].length +
-      ' lit · Group ' +
-      (page() + 1) +
-      '/' +
-      state.pages.length
+  const detail = state
+    ? state.trains.length + ' trains · ' + state.pages[0].length + ' lit' + powerSummary(state)
     : served
       ? 'Waiting for the backend'
-      : demo.count + ' scheduled trains · Group ' + (page() + 1) + '/' + demo.pages.length;
+      : demo.count + ' scheduled trains · ' + demo.pages[0].length + ' lit' + powerSummary(demo);
   txt(
     'mapStatus',
     stage === 1
@@ -545,7 +568,7 @@ function describe() {
   txt(
     'hint',
     [
-      'Press for lines starting at Lilydale. Hold for 15-minute timetable steps.',
+      'Press to select a line. Hold to browse the day in 10-second steps.',
       'Turn clockwise or anticlockwise to follow the lines around the board.',
       'Turn to move between stations. The selected station lights up.',
       a.platform
@@ -622,7 +645,7 @@ function turn(d) {
   if (quarter >= 0) {
     angle += d * 22.5;
     $('marker').style.transform = 'rotate(' + angle + 'deg)';
-    return setQuarter(quarter + d);
+    return stepDay(d);
   }
   if (!stage) return;
   const move = (a, t) => a[wrap(a.indexOf(t) + d, a.length)];
@@ -665,11 +688,12 @@ on('knob', () => {
 });
 $('knob').onwheel = (e) => {
   e.preventDefault();
-  turn(e.deltaY > 0 ? 1 : -1);
+  if (e.deltaY) turn(e.deltaY > 0 ? 1 : -1);
 };
 document.addEventListener('keydown', (e) => {
   if (
     $('connect').open ||
+    e.target.id === 'strategy' ||
     (e.target.id === 'dayRange' &&
       e.key !== 'Escape' &&
       e.key !== 'Enter' &&
@@ -710,30 +734,29 @@ async function poll() {
   if (!served || quarter >= 0) return;
   const id = ++seq;
   try {
-    const r = await fetch('/api/state?' + new URLSearchParams(sel), {
+    const query = new URLSearchParams({ ...sel, strategy: $('strategy').value });
+    const r = await fetch('/api/state?' + query, {
       cache: 'no-store',
       signal: AbortSignal.timeout(6000),
     });
     const data = await r.json();
     if (id !== seq) return;
-    if (!r.ok || data.catalog !== net.catalog) throw Error();
+    if (!r.ok || data.catalog !== net.catalog || data.strategy !== $('strategy').value)
+      throw Error();
     state = data;
     showAlerts();
-    const sources = distinct(Object.values(state.sources));
+    renderSourceCounts();
     txt(
       'connection',
       !data.calendar
         ? 'Schedule expired'
-        : sources.length > 1
-          ? 'GPS + estimates'
-          : sources[0] === 'GPS'
-            ? 'GPS positions'
-            : 'Timetable estimates',
+        : sourceSummary(data),
     );
   } catch {
     if (id === seq) {
       state = null;
       txt('connection', 'Offline');
+      renderSourceCounts();
       showAlerts();
     }
   }

@@ -388,6 +388,11 @@ label {
   font-size: 13px;
   font-weight: 600;
 }
+/* Avoid clipped native dropdowns on Linux systems whose system-ui
+   fallback has taller metrics than the field. */
+select {
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
 select,
 input[type='search'],
 input[type='number'] {
@@ -546,6 +551,22 @@ footer {
 #editor {
   gap: 10px;
 }
+#strategyPanel {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: #eff5fb;
+  border-radius: 9px;
+}
+#strategyHint, #sourceCounts {
+  margin-top: 5px;
+  color: #385067;
+  font-size: 12px;
+}
+#sourceCounts {
+  font-weight: 600;
+  color: #184674;
+  font-variant-numeric: tabular-nums;
+}
 #sourceNote,
 #alerts,
 #feedDetails {
@@ -614,6 +635,8 @@ dialog p {
 }
 #feedRows strong {
   text-align: right;
+  max-width: 62%;
+  overflow-wrap: anywhere;
 }
 #geo {
   height: 60px;
@@ -680,6 +703,7 @@ dialog p {
   gap: 6px;
 }
 #dayPanel output {
+  font-variant-numeric: tabular-nums;
   background: #102438;
   border-radius: 5px;
   padding: 4px 8px;

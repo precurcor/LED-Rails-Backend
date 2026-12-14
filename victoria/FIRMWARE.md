@@ -1,68 +1,90 @@
-# R10 controller and deployment
+# R10 firmware and desktop simulation with alternate LED timing
+
+**Locked engineering candidate.** Keep the LED banks and OLED boost disabled until the fitted parts, supply and timing are qualified. The alternate pulse train uses the [Xinglight December 2025 data sheet, page 8](https://www.xinglight.cn/uploadfile/202512/60ccf0c0db4a258.pdf#page=8). Verify the exact LED order code and lot with the supplier.
+
+The same C++ application drives the ESP32-S3FN8 build and the desktop controller. The desktop runs peripheral models. It can verify a frame, a rendered image and the sequence of transmissions. Electrical margins, temperature, physical encoder behaviour and panel orientation still need measurements on an assembled board.
+
+## What to expect
+
+Hold the encoder for 900 ms from the map to enter **Day view**. The last fresh Melbourne clock sets the starting minute, with 08:30 as the fallback. Each detent advances or reverses ten seconds on the selected Melbourne timetable day. Six clicks make one minute. The dial wraps at midnight and a direct time seek sets a new anchor. Several trains can move together, and a stationary train can keep its lamp through consecutive clicks.
+
+ENC_SW1 uses the [Alps EC11E15244G1](https://tech.alpsalpine.com/e/products/detail/EC11E15244G1/) with 15 quadrature cycles and 30 detents per revolution. That gives two transitions per click and five timetable minutes per full turn. See the [Alps output waveform on page 7](https://www.tme.com/Document/947fff760d3e8051ff1d91b3169c392a/ALPS-EC11.pdf#page=7). If upgrading an existing private Local.h, set ENCODER_COUNTS to 2 for this part. Confirm sign and count mechanically on assembly.
+
+A full display write occupies 16.384 ms at 4 MHz. The firmware samples both contacts during that write after each 256-byte burst, every 512 µs of nominal wire time. Chip-select stays active. This prevents the write from masking two edges in a fast turn. The host tests drive both directions at 5 and 10 ms per edge. Interrupt delays, actual contact bounce and missed physical edges still need measurement.
+
+Fast turns enter a first-in, first-out queue. The controller waits for the requested frame to reach the OLED renderer and, if the banks are running, for all its LED writes to finish. A turn in the other direction follows the already queued turns. The buffer holds 64 waiting detents plus the active request. At capacity, further turns are discarded with a serial warning. A running controller displays **FULL** until space is available. A brief press, another hold or 60 seconds without input exits and clears pending detents. The saved station and platform are unchanged.
+
+The last received map stays visible while a replacement is pending. Its original 16-second expiry still applies. A delayed, rejected or mismatched response cannot extend that deadline. The OLED shows **HH:MM:SS** from the validated preview packet or **--:--:--** while waiting. Departures use measured text widths, compact labels and a narrow font when necessary. **L** means a live departure time, **T** a timetable time and **CL** City Loop.
+
+A short encoder press from the normal map opens the line, station and platform selector. The 21-line list starts at Lilydale. Station selection stops at each end. At a station the first scheduled, assigned platform opens first. Southern Cross starts on P9 with this timetable. All 527 numbered options resolve to a lamp, including 13 options that share lamps. **All platforms** lights all station LEDs. A long hold cancels a selection.
+
+A short MODE press opens the saved line's printed route. Turn to walk one physical position and press the dial to change line. The next MODE press opens wiring order. Turn to step a serial address and press the dial to jump to the next chain. MODE again or a long dial press returns to the map.
+
+## Frame contract
+
+Use the matching backend and controller together. The catalogue remains `8000b59230fa4e2a`. The updated V1 contract accepts **one complete scene per packet**. Old rotating pages and old preview tokens fail validation.
+
+- A normal request looks like `/frame?line=BEG&station=BEG&platform=2&page=0`. Omit the platform or leave it empty for all platforms. The local JSON equivalent uses `/api/state`.
+- Day view appends `&quarter=510&event=-1&step=10` for 08:29:50, one click before the 08:30 anchor. Despite its legacy name, `quarter` ranges from 0 to 1439 minutes after midnight. A signed `event` counts detents up to ±2,000,000. Normal requests omit all three values.
+- The header is `V1|catalogue|line|station|platform|HH:MM|source|1|1`. The all-platforms token is `-`. Normal sources are `SCHEDULE`, `GPS`, `MIXED` and `EXPIRED`. Day view echoes both cursor fields, for example `Q510@-1T`. The T suffix identifies ten-second intervals. An expired timetable uses `X` in place of `Q`. The controller computes seconds since midnight as `(60 × quarter + 10 × event) modulo 86400` and rejects every packet with a mismatched minute, detent, or missing suffix. For unavailable times, an empty X preview shows TIME UNAVAILABLE. The dial can continue stepping.
+- Up to three `D` departure rows precede up to 312 `P` pixel rows. Departure times use a 24-hour clock and minutes range from 0 to 481. Destination and via fields allow 31 printable ASCII characters each, platform seven. Each pixel has a unique index from 0 to 2572 and RGB channels from 0 to 12. Omit unlit pixels.
+- The final `Z` row holds eight lowercase hexadecimal CRC-32 digits over the preceding bytes including the last newline. The whole message is at most 6,100 bytes. The parser rejects missing fields, duplicate indices, malformed clocks, wrong selections, invalid source and cursor combinations, partial pages and bad checksums. The HTTP task checks that the selection is still current before publishing.
+- Server updates normally wait 3.5 seconds between requests. Selection and cursor changes short-circuit that wait. Wireless delay can slow playback. The encoder queue preserves the order of registered detents until it fills.
+
+## LED updates and limits
+
+The board has eight serial chains and one RMT transmitter. The smallest addressable transfer here is a complete chain. Each 40 MHz RMT tick is 25 ns. Each chain carries GRB words and has a 320 µs reset gap. One write to each of the 2,573 LEDs takes 82.8376 ms in the zero-overhead model. Previously latched pixels keep their output during transmission.
+
+| Quantity | Candidate | Manufacturer limits, page 8 |
+|---|---:|---:|
+| Zero high | 14 ticks, 350 ns | ≥300 ns |
+| Zero low | 38 ticks, 950 ns | ≥900 ns and <20 µs |
+| One high | 38 ticks, 950 ns | ≥900 ns |
+| One low | 14 ticks, 350 ns | ≥300 ns and <20 µs |
+| Bit period | 52 ticks, 1,300 ns | ≥1,200 ns |
+| Reset low | 320 µs | >200 µs |
+
+The 1,250 ns period with a 950 ns one-high interval would leave 300 ns low and no nominal margin. The 1,300 ns period leaves 50 ns nominal width margin for every high and low. At 24 bits per pixel each pixel takes 31.2 µs. The host assumes a digital latch at 201 µs and flags a programmed reset shorter than 300 µs. The actual receiver threshold, propagation and supply sensitivity need oscilloscope measurements. Test the longest paths, both logic levels, Wi-Fi load and startup.
+
+1. Each power-up still sends a black frame to every chain before enabling visible patterns. During ordinary changes there is no blanket black sweep.
+2. The application applies brightness and the frame guard. Before a transition it also bounds each pixel by the larger number of active channels and the largest channel duty of the two states. Checking that conservative image protects mixed old/new chains and partially latched prefixes under the whole-pixel latch assumption.
+3. With enough headroom, incoming lamps turn on first. Outgoing lamps turn off on later writes. A 420 µs wait plus the shortest complete transfer gives at least 2 ms nominal spacing between consecutive handoff latches. Longer chains and additional writes can lengthen the overlap substantially.
+4. Under pressure, the controller retains each persistent lamp. It tries to keep an outgoing and incoming lamp on each changing chain, using their strongest original component alone if necessary. It checks every intermediate transfer. A chain with no spare channel may briefly lose its last outgoing lamp. In that case the peak guard takes precedence. Up to four complete passes plus one 420 µs wait take 331.7704 ms before CPU overhead.
+5. Power loss, thermal shutdown, invalid monitor feedback, a driver failure, an over-budget frame or stale data can still remove illumination. The controller checks the power cycle before each chain write and disables output before dropping the banks on a protection fault.
+
+The model assumes 400 µA idle per LED, 5.5 mA per active colour channel and 600 mA for logic. It enforces a 2 A combined policy, 800/600 mA average bank limits, a 1.4 A peak per bank and a 60 mA local dynamic limit. Under those assumptions the bank peak ceilings are 149 and 172 simultaneously active channels. Lower PWM duty alone cannot reduce the assumed coincident on-edge count. The backend targets 145 and 167 channels, prioritises distinct train positions and adds colour components with remaining capacity. Extreme crowding may hide positions. Review the visibility counts with the scene.
+
+## Hardware and commissioning
+
+**The supplied physical build keeps both banks and the OLED boost disabled.** The virtual bench flags apply only in the desktop process. The default firmware can be built without private settings. The target uses 8 MB quad flash. Use the ESP32-S3 board definition in the supplied PlatformIO project.
+
+| Function | ESP32-S3 GPIO |
+|---|---|
+| Chains 1–8, in order | 37, 33, 47, 35, 38, 39, 34, 36 |
+| Bank 1 and 2 enables | 42, 41 |
+| Active-low output enable | 48 |
+| Bank current monitor inputs | 5, 6 |
+| Encoder A, B and push | 1, 2, 4 |
+| Dim, brighten and MODE | 7, 8, 9 |
+| Wi-Fi and fresh frame status | 10, 11 |
+| OLED clock, data, CS, DC, reset and boost | 12, 13, 14, 17, 18, 21 |
+| USB presence | 40 |
+
+Compare the supplied GPIO-map.csv, hardware-pins.h and native R10 schematic before commissioning. ENCODER_COUNTS accepts two or four valid transitions per detent and ENCODER_SIGN sets the direction. The SSD1362 uses 256 × 64 pixels, four-bit grayscale and four-wire SPI. The configured ADh/9Eh combination selects internal IREF on the board's unconnected IREF pin. Confirm optical orientation, brightness, supply sequence, signal timing and colour order on the actual hardware.
+
+The monitor inputs indicate current. Neither PGOOD signal is connected. Physical rail voltages and regulator temperatures need independent measurement. Keep BENCH_QUALIFIED false pending electrical qualification, including idle draw, current-monitor calibration, startup transients, thermal tests and far-end latch timing. BANK_MIN_MV and BANK_MAX_MV refer to measured ADC pin millivolts. The ESP32 die sensor cannot establish buck, LDO, eFuse or copper temperature.
+
+After qualification, startup requires ten seconds of valid die readings at or below 55 °C and a deliberate MODE hold. Each bank has at least 25 ms to settle and must pass its monitor checks. The supervisor runs every 5 ms. A MODE hold while running requests shutdown. At 65 °C the controller disables the banks. At 75 °C or on invalid input the thermal protection latches. After recovery, acknowledgement and a separate start request are required. Persistent driver faults may require a reset.
 
 ## Build and connect
 
-The target is the ESP32-S3FN8 with 8 MB quad flash. The project uses the Arduino framework and PlatformIO's ESP32-S3 board definition as a build target. R10 is custom hardware. Do not substitute an octal memory variant. This package contains source only.
-
-1. Copy **firmware/include/Local.example.h** to **firmware/include/Local.h**. Keep Local.h private. Start with the panel and both banks disabled. The default build also works without Local.h.
-2. Enter the Wi-Fi SSID and password, the computer's private LAN URL with port 8765 and no trailing slash, and a random board token. The board never needs Transport Victoria's API key.
-3. Run the server on a trusted isolated network. The example below creates a fresh token in a PowerShell session. Place that same token in BOARD_TOKEN before building. Retain it privately across restarts or update the board when you change it. Omit --live to run with scheduled data.
-
-~~~powershell
-$env:TRACKER_TOKEN = python -c "import secrets;print(secrets.token_hex(24))"
-$env:TRACKER_TOKEN
-python start.py --lan --live
-~~~
-
-The browser and health pages stay local. Remote clients can request only authenticated frames. The LAN endpoint uses plain HTTP. The bearer token and CRC do not encrypt traffic. Do not expose the service on the public internet. The phone or board must be on the same trusted network.
-
-4. Choose option 4 in Start-Tracker.cmd or use the commands below. Building does not flash anything.
+From the folder containing `firmware`, build with the following commands. Building does not flash the board.
 
 ~~~sh
 python -m pip install "platformio>=6.1,<7"
 python -m platformio run -d firmware
 ~~~
 
-Use the full output of a successful PlatformIO build for commissioning. The diagnostic serial console runs at 115200. Verify the USB boot, reset and power arrangements against the R10 schematic before attaching power. USB data alone does not supply the map's LED load.
+For hardware networking, copy `firmware/include/Local.example.h` to private `Local.h` in the same directory. Set the SSID, Wi-Fi password, LAN server URL without a trailing slash and a private board token of at least 24 characters. Transport Victoria credentials stay on the backend. Keep the hardware enables off until qualified.
 
-## Hardware interfaces
-
-| Function | ESP32-S3 GPIO | Behaviour |
-|---|---|---|
-| Chains 1 to 8 | 37, 33, 47, 35, 38, 39, 34, 36 | GRB data in physical index order |
-| Number of pixels | 426, 366, 305, 602, 383, 324, 125, 42 | 2,573 total |
-| LED power | 42, 41, 48 | Bank 1 enable, bank 2 enable, active-low buffer enable |
-| Current monitors | 5, 6 | Filtered eFuse IMON signals |
-| Encoder | 1, 2, 4 | A, B and active-low press |
-| Controls | 7, 8, 9 | Dim, brighten and mode |
-| Status | 10, 11 | Wi-Fi and fresh server frame |
-| OLED | 12, 13, 14, 17, 18, 21 | Clock, MOSI, CS, DC, reset and boost enable |
-
-The pin definitions are from the R10 schematic. Use the supplied GPIO-map.csv and hardware-pins.h when checking assembly. ENCODER_SIGN reverses the physical direction if A and B are opposite the preview. ENCODER_COUNTS is 4 by default and can be set to 2 for a different detent pattern. Confirm one detent equals one step. The firmware times out of a selection after 60 seconds or cancels on a long press.
-
-From the normal map, hold the encoder for 900 ms to enter **Day view**. The display starts at the previous quarter-hour of the last valid server clock, or 08:30 until the clock is available. Turn one detent per quarter-hour. The cursor cycles through 00:00 to 23:45 on the same Melbourne date. A short press returns to normal service. A second hold or 60 seconds of inactivity also exits. The preview does not change the saved route or platform. It requires a running Studio 5 server. A frame for another slot is ignored, so rapid scrolling can briefly leave the map blank while it updates.
-
-The first short Mode press steps along the saved line. Turn to move one LED and press the dial to select the next line. A second Mode press switches to physical wiring order. Turn to step through the serial addresses and press the dial to jump to the next chain. The third Mode press or a long dial press exits diagnostics. Compare the chain and zero-based index on the OLED or serial output with Studio. The full trip-pattern browser and numbered track runs are available on the computer.
-
-The encoder starts with Lilydale and offers 21 destinations. The station step stops at each end. A mapped platform lights one catalogue entry. All 527 current choices resolve. Future unassigned choices use sentinel 65535 and a zero light count. The firmware never sends this sentinel as a pixel index. The physical selector marks shared LEDs and missing timetable assignments. Southern Cross starts on P9 with the included schedule. All platforms lights every LED within that station. The new catalogue signature keeps the old selection from being interpreted as a different route. Rebuild the firmware and viewer together after changing platform assignments.
-
-
-## Limits that matter before hardware testing
-
-**The supplied build keeps the banks off.** The ADC inputs indicate current. They cannot prove that the 5 V rail is at the correct voltage. Both PGOOD pins are unconnected on R10. An ESP32 die reading cannot replace direct temperature measurements at the buck, LDO, eFuses and nearby copper.
-
-- Have the assembler or a suitably equipped electronics lab verify the supply rails, short-circuit protection, actual idle draw, monitor scaling, startup transients, optical orientation and thermals on the finished assembly. Use a current-limited supply. Do not fabricate a passing IMON window. BANK_MIN_MV and BANK_MAX_MV are **measured ADC pin millivolts** for each bank, including tolerance. BENCH_QUALIFIED should stay false until current, voltage, thermal and startup limits have been independently established.
-- The R10 frame model assumes 400 µA per unlit device and 5.5 mA per active colour channel, with a 600 mA logic allowance and a 2 A combined policy. Its separate average bank limits are 800 and 600 mA. These are assumptions for initial qualification. A measured idle load above budget cannot be repaired by reducing brightness. The guard rejects broad patterns even at low PWM duty. The backend uses at most 145 and 167 simultaneous colour channels per bank per group. Line selection retains a point at every station, with intermediate points sampled to fit.
-- Once qualified, a deliberate mode hold requests startup after ten seconds of valid die readings at or below 55 °C. A hold during running requests shutdown. A thermal or power fault requires acknowledgement after recovery and a separate start request. Persistent driver faults require recovery and reset. The R10 watchdog, thermal guard and bank state machine run independently of networking. The controller disables the banks at the conserve threshold, 65 °C, and latches a thermal shutdown at 75 °C or on invalid readings. Software cannot guarantee these actions if the MCU, sensing or external hardware fails.
-- Bank startup waits at least 25 ms per bank and requires valid settled signals. A black frame must latch on all eight chains before visible output. The RMT transmitter uses nominal 800 kbit/s GRB with 320 µs inter-chain reset time. Test waveform timing, colour order and latching at the far end of the longest chain. Output is blanked between groups. Some transition flicker is possible. A stale server response clears train lights after 16 seconds. The local selector and chain diagnostic are independent of the server.
-- FITTED_OLED controls the optional 256 × 64 SSD1362 display. Only enable it after the fitted panel, flex orientation, supply voltages and boost sequencing have been checked. The driver uses four-wire SPI, 4-bit pixels and command ADh with 9Eh because R10 leaves IREF unconnected. Confirm scan direction, brightness and contrast on the glass. This setting has no effect on the LED power lock.
-
-## Protocol
-
-The local JSON endpoint is /api/state?line=BEG&station=BEG&platform=2. Remove the platform parameter for all platforms. Browser and board selections are independent. To inspect a compact board response use /frame?line=BEG&station=BEG&platform=2&page=0. Requests use zero-based pages. Response page numbers start at one.
-
-Append &quarter=0 through &quarter=95 to either endpoint for schedule-only positions at the requested time. During preview the map source is Q followed by the slot number, or X followed by the slot number outside calendar coverage. The controller verifies the slot and clock before accepting the frame. Normal requests omit the parameter. Each controller keeps its own time cursor.
-
-Each plain-text frame begins with version V1, catalogue signature, route, station, platform, clock, map source and group counters. D rows carry departures. P rows carry a flat physical index and three channel values. The Z trailer is CRC-32 over every preceding byte, including the last newline. The receiver checks length, checksum, identity, current selection, duplicates, ranges and row counts before publishing a frame. The frame limiter still runs locally after brightness changes.
-
-The network task polls independently of encoder input and the 5 ms power supervisor. If a timetable refresh changes the catalogue, regenerate the project and rebuild both ends. Only the server needs the overrides file.
+Only the separate backend repository's `victoria` directory supplies `start.py`. For its trusted-LAN mode set TRACKER_TOKEN to the same private value as BOARD_TOKEN and run `python start.py --lan`. Add `--live` when using authenticated feeds. Only the frame endpoint is available remotely. Its plain HTTP bearer token and CRC provide no traffic encryption. Use a trusted private network. The desktop simulator does not require LAN mode or a board token.

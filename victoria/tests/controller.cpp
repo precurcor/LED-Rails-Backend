@@ -82,25 +82,36 @@ int main(int argc, char **argv) {
   dial.hold("08:37");
   assert(dial.step == Board && dial.quarter == -1);
   dial.hold("08:37");
-  assert(dial.quarter == 34);
-  dial.rotate(-35);
-  assert(dial.quarter == 95);
-  dial.rotate(1);
-  for (int q = 0; q < 96; q++) {
-    assert(dial.quarter == q);
+  assert(dial.quarter == 517);
+  assert(!dial.event);
+  for (int q = 1; q <= 8640; q++) {
     dial.rotate(1);
+    assert(dial.quarter == 517 && dial.event == q);
+    assert(Picker::previewSeconds(dial.quarter, dial.event) ==
+           (517 * 60 + q * 10) % 86400);
   }
-  for (int q = 95; q >= 0; q--) {
+  for (int q = 8639; q >= -8640; q--) {
     dial.rotate(-1);
-    assert(dial.quarter == q);
+    assert(dial.quarter == 517 && dial.event == q);
+    assert(Picker::previewSeconds(dial.quarter, dial.event) ==
+           (86400 + 517 * 60 + q * 10) % 86400);
   }
-  assert(dial.quarter == 0 && !dial.press() && dial.step == Board &&
-         dial.quarter == -1);
+  // Check the whole signed cursor range, including the numerator near zero.
+  int seconds = (86400 - (10 * Picker::eventLimit) % 86400) % 86400;
+  for (int t = -Picker::eventLimit; t <= Picker::eventLimit; t++) {
+    assert(Picker::previewSeconds(0, t) == seconds);
+    seconds = (seconds + 10) % 86400;
+  }
+  dial.rotate(INT32_MIN);
+  assert(dial.event == -Picker::eventLimit);
+  dial.rotate(INT32_MAX);
+  assert(dial.event == Picker::eventLimit);
+  assert(!dial.press() && dial.step == Board && dial.quarter == -1 && !dial.event);
   dial.hold("23:59");
-  assert(dial.quarter == 95);
+  assert(dial.quarter == 1439);
   dial.hold(nullptr);
   assert(dial.quarter == -1);
-  assert(Picker::fromClock("invalid") == 34);
+  assert(Picker::fromClock("invalid") == 510);
 
   Picker p;
   assert(!p.press() && p.step == Line && !strcmp(p.cursor.route().code, "LIL"));
@@ -123,19 +134,36 @@ int main(int argc, char **argv) {
   int sum = 0;
   int cw[] = {3, 2, 3, 2, 0, 1, 3};
   for (int x : cw)
-    sum += knob.read(x);
+    sum += knob.read(x, 4);
   assert(sum == 1);
   int ccw[] = {3, 1, 0, 2, 3};
   for (int x : ccw)
-    sum += knob.read(x);
+    sum += knob.read(x, 4);
   assert(sum == 0);
+  // EC11E15244G1 rests at 01 and 10. Include a bounce on every first edge.
+  Quadrature alps;
+  int states[] = {1, 3, 2, 0};
+  int phase = 0;
+  assert(alps.read(states[phase]) == 0);
+  const int directions[] = {1, -1};
+  for (int direction : directions) {
+    for (int detent = 0; detent < 30; ++detent) {
+      int half = (phase + direction + 4) % 4;
+      assert(!alps.read(states[half]));
+      assert(!alps.read(states[phase]));
+      assert(!alps.read(states[half]));
+      phase = (half + direction + 4) % 4;
+      assert(alps.read(states[phase]) == direction);
+    }
+    assert(phase == 0);
+  }
   Button button;
   assert(!button.event(true, 1));
   assert(!button.event(true, 30));
   assert(button.event(true, 975) == 2);
   assert(!button.event(false, 990));
   assert(!button.event(false, 1020));
-  int tested = 0;
+  int tested = 0, legacyRejected = 0;
   for (int i = 1; i < argc; i++) {
     FILE *input = fopen(argv[i], "rb");
     assert(input);
@@ -146,23 +174,47 @@ int main(int argc, char **argv) {
     memcpy(work, raw, n + 1);
     wire::Frame f{};
     Picker demo;
+    // Preserve the four R10 sample packets as explicit compatibility checks.
+    // R10.2 must reject quarter-hour cursors and incomplete multi-page scenes.
+    const char *name = strrchr(argv[i], '/');
+    name = name ? name + 1 : argv[i];
+    const char *win = strrchr(name, '\\');
+    if (win)
+      name = win + 1;
+    bool q34 = !strcmp(name, "day34.txt"), q95 = !strcmp(name, "day95.txt");
+    if (q34 || q95 || !strcmp(name, "frame1.txt") || !strcmp(name, "frame2.txt")) {
+      assert(n > 11 && n < sizeof(raw) - 1);
+      char expected[12];
+      snprintf(expected, sizeof(expected), "Z|%08lx\n",
+               (unsigned long)wire::crc(raw, n - 11));
+      assert(!strcmp(raw + n - 11, expected));
+      assert(!wire::parse(work, n, demo.chosen, f, q34 ? 510 : q95 ? 1425 : -1));
+      ++legacyRejected;
+      continue;
+    }
     int slot = -1;
-    int cases[] = {0, 34, 95};
+    int cases[] = {0, 510, 1425, 1439};
     for (int q : cases) {
       char key[20];
       snprintf(key, sizeof(key), "day%d.txt", q);
       if (strstr(argv[i], key))
         slot = q;
     }
+    if (strstr(argv[i], "next.txt") || strstr(argv[i], "prev.txt")) {
+      slot = 510;
+      demo.event = strstr(argv[i], "next.txt") ? 1 : -1;
+    }
     demo.quarter = slot;
     if (slot >= 0) {
       assert(!wire::parse(work, n, demo.chosen, f));
       memcpy(work, raw, n + 1);
-      assert(!wire::parse(work, n, demo.chosen, f, (slot + 1) % 96));
+      assert(!wire::parse(work, n, demo.chosen, f, (slot + 1) % 1440, demo.event));
+      memcpy(work, raw, n + 1);
+      assert(!wire::parse(work, n, demo.chosen, f, slot, demo.event + 1));
       memcpy(work, raw, n + 1);
     }
-    assert(wire::parse(work, n, demo.chosen, f, slot));
-    assert(f.quarter == slot);
+    assert(wire::parse(work, n, demo.chosen, f, slot, demo.event));
+    assert(f.quarter == slot && f.event == demo.event);
     assert(f.total && (slot >= 0 || f.count));
     panel.render(demo, &f, "LOCK");
     assert(panel.buf[0] == 255);
@@ -174,13 +226,13 @@ int main(int argc, char **argv) {
     assert(guard.limit(pixels).status == tracker8::unchanged);
     memcpy(work, raw, n + 1);
     work[9] ^= 1;
-    assert(!wire::parse(work, n, demo.chosen, f, slot));
+    assert(!wire::parse(work, n, demo.chosen, f, slot, demo.event));
     assert(!wire::parse(raw, n - 1, demo.chosen, f, slot));
     assert(!wire::parse(raw, n, p.chosen, f, slot));
     tested++;
   }
   printf("PASS 8 chains, %u line patterns, encoder and PID, %d server frames + "
-         "integrity rejection\n",
-         maps::routeCount, tested);
+         "integrity rejection, %d legacy packets rejected\n",
+         maps::routeCount, tested, legacyRejected);
   return 0;
 }

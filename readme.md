@@ -1,5 +1,7 @@
 # Victorian Train Tracker | Studio 5 and backend
 
+[R10.4 hardware](https://github.com/precurcor/Victoria-Live-Train-Map/tree/victoria-r10/victoria/R10.4) uses the same 2,573 LED addresses and GPIO assignments. Pair the R10.2 ten-second [controller](https://github.com/precurcor/LED-Rails-Firmware/tree/victoria-r10/victoria) with this server. The firmware keeps both LED banks and OLED boost disabled until commissioning.
+
 [**Download Studio 5**](https://raw.githubusercontent.com/precurcor/LED-Rails-Backend/victoria-r10/victoria/Victorian-Tracker-Studio.html) | [Run the local server](victoria/README.md) | [Platform audit](victoria/PLATFORMS.md)
 
 Use the **[victoria](victoria/)** directory for the 2,573-LED Victorian board. [The project handoff](https://github.com/precurcor/Victoria-Live-Train-Map/blob/victoria-r10/victoria/HANDOFF.md) links all three repositories and the simulator plan. The material below is the original Kea Studios project.
